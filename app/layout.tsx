@@ -14,6 +14,7 @@ const nav = [
   { href: "/annonces", label: "Annonces", icon: "📢" },
   { href: "/evenements", label: "Événements", icon: "📅" },
   { href: "/pasteurs", label: "Pasteurs", icon: "👤" },
+  { href: "/messages", label: "Messages", icon: "✉️" },
   { href: "/localisation", label: "Localisation", icon: "📍" },
   { href: "/structures", label: "Structures", icon: "🏛️" },
   { href: "/hero-image", label: "Image à la une", icon: "🖼️" },
