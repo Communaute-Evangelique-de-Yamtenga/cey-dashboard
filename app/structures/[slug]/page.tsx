@@ -2,6 +2,7 @@
 import { useEffect, useState, useRef } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
+import { adminFetch } from "@/lib/api";
 
 const API = process.env.NEXT_PUBLIC_CEY_WEBSITE_URL ?? "http://localhost:3000";
 
@@ -35,10 +36,10 @@ export default function StructureDetailPage() {
 
   async function load() {
     const [s, a, b, g] = await Promise.all([
-      fetch(`${API}/api/admin/structures`).then((r) => r.json()),
-      fetch(`${API}/api/admin/structure-activites?slug=${slug}`).then((r) => r.json()),
-      fetch(`${API}/api/admin/structure-bureau?slug=${slug}`).then((r) => r.json()),
-      fetch(`${API}/api/admin/structure-galerie?slug=${slug}`).then((r) => r.json()),
+      adminFetch(`${API}/api/admin/structures`).then((r) => r.json()),
+      adminFetch(`${API}/api/admin/structure-activites?slug=${slug}`).then((r) => r.json()),
+      adminFetch(`${API}/api/admin/structure-bureau?slug=${slug}`).then((r) => r.json()),
+      adminFetch(`${API}/api/admin/structure-galerie?slug=${slug}`).then((r) => r.json()),
     ]);
     const found = s.find((x: Structure) => x.slug === slug);
     if (found) {
@@ -56,7 +57,7 @@ export default function StructureDetailPage() {
     const fd = new FormData();
     fd.append("file", file);
     fd.append("folder", `cey/structures/${folder}`);
-    const res = await fetch(`${API}/api/admin/upload`, { method: "POST", body: fd });
+    const res = await adminFetch(`${API}/api/admin/upload`, { method: "POST", body: fd });
     const data = await res.json();
     return data.url ?? null;
   }
@@ -64,7 +65,7 @@ export default function StructureDetailPage() {
   async function handleSaveInfo(e: React.FormEvent) {
     e.preventDefault();
     setSaving(true);
-    await fetch(`${API}/api/admin/structures`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ slug, ...infoForm }) });
+    await adminFetch(`${API}/api/admin/structures`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ slug, ...infoForm }) });
     await load();
     setSaving(false);
   }
@@ -73,7 +74,7 @@ export default function StructureDetailPage() {
     const file = e.target.files?.[0]; if (!file) return;
     setUploading("principale");
     const url = await uploadFile(file, slug);
-    if (url) await fetch(`${API}/api/admin/structures`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ slug, photo_principale: url }) });
+    if (url) await adminFetch(`${API}/api/admin/structures`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ slug, photo_principale: url }) });
     await load(); setUploading(null);
   }
 
@@ -81,7 +82,7 @@ export default function StructureDetailPage() {
     const file = e.target.files?.[0]; if (!file) return;
     setUploading("bureau_img");
     const url = await uploadFile(file, slug);
-    if (url) await fetch(`${API}/api/admin/structures`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ slug, photo_bureau: url }) });
+    if (url) await adminFetch(`${API}/api/admin/structures`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ slug, photo_bureau: url }) });
     await load(); setUploading(null);
   }
 
@@ -89,10 +90,10 @@ export default function StructureDetailPage() {
     e.preventDefault(); setSaving(true);
     const currentPhoto = activiteForm.photo;
     if (editingActivite) {
-      await fetch(`${API}/api/admin/structure-activites`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: editingActivite, ...activiteForm, photo: currentPhoto }) });
+      await adminFetch(`${API}/api/admin/structure-activites`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: editingActivite, ...activiteForm, photo: currentPhoto }) });
       setEditingActivite(null);
     } else {
-      await fetch(`${API}/api/admin/structure-activites`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ structure_slug: slug, ...activiteForm, photo: currentPhoto }) });
+      await adminFetch(`${API}/api/admin/structure-activites`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ structure_slug: slug, ...activiteForm, photo: currentPhoto }) });
     }
     setActiviteForm(emptyActivite);
     if (activitePhotoRef.current) activitePhotoRef.current.value = "";
@@ -108,17 +109,17 @@ export default function StructureDetailPage() {
   }
 
   async function handleDeleteActivite(id: string) {
-    await fetch(`${API}/api/admin/structure-activites`, { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id }) });
+    await adminFetch(`${API}/api/admin/structure-activites`, { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id }) });
     await load();
   }
 
   async function handleSubmitBureau(e: React.FormEvent) {
     e.preventDefault(); setSaving(true);
     if (editingBureau) {
-      await fetch(`${API}/api/admin/structure-bureau`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: editingBureau, ...bureauForm }) });
+      await adminFetch(`${API}/api/admin/structure-bureau`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: editingBureau, ...bureauForm }) });
       setEditingBureau(null);
     } else {
-      await fetch(`${API}/api/admin/structure-bureau`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ structure_slug: slug, ...bureauForm }) });
+      await adminFetch(`${API}/api/admin/structure-bureau`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ structure_slug: slug, ...bureauForm }) });
     }
     setBureauForm(emptyBureau); await load(); setSaving(false);
   }
@@ -132,7 +133,7 @@ export default function StructureDetailPage() {
   }
 
   async function handleDeleteBureau(id: string) {
-    await fetch(`${API}/api/admin/structure-bureau`, { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id }) });
+    await adminFetch(`${API}/api/admin/structure-bureau`, { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id }) });
     await load();
   }
 
@@ -141,13 +142,13 @@ export default function StructureDetailPage() {
     setUploading("galerie");
     for (const file of files) {
       const url = await uploadFile(file, slug);
-      if (url) await fetch(`${API}/api/admin/structure-galerie`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ structure_slug: slug, url, ordre: galerie.length + 1 }) });
+      if (url) await adminFetch(`${API}/api/admin/structure-galerie`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ structure_slug: slug, url, ordre: galerie.length + 1 }) });
     }
     await load(); setUploading(null);
   }
 
   async function handleDeleteGalerie(id: string) {
-    await fetch(`${API}/api/admin/structure-galerie`, { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id }) });
+    await adminFetch(`${API}/api/admin/structure-galerie`, { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id }) });
     await load();
   }
 

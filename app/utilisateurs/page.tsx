@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import { adminFetch } from "@/lib/api";
 
 const API = process.env.NEXT_PUBLIC_CEY_WEBSITE_URL ?? "http://localhost:3000";
 
@@ -18,7 +19,7 @@ export default function UtilisateursPage() {
   const [error, setError] = useState("");
 
   async function load() {
-    const res = await fetch(`${API}/api/admin/utilisateurs`);
+    const res = await adminFetch(`${API}/api/admin/utilisateurs`);
     setUsers(await res.json());
   }
 
@@ -28,7 +29,7 @@ export default function UtilisateursPage() {
     e.preventDefault();
     setLoading(true);
     setError("");
-    const res = await fetch(`${API}/api/admin/utilisateurs`, {
+    const res = await adminFetch(`${API}/api/admin/utilisateurs`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ email, password, role }),
@@ -39,7 +40,7 @@ export default function UtilisateursPage() {
   }
 
   async function handleDelete(id: string) {
-    await fetch(`${API}/api/admin/utilisateurs`, { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id }) });
+    await adminFetch(`${API}/api/admin/utilisateurs`, { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id }) });
     await load();
   }
 

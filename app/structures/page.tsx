@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { adminFetch } from "@/lib/api";
 
 const API = process.env.NEXT_PUBLIC_CEY_WEBSITE_URL ?? "http://localhost:3000";
 
@@ -10,7 +11,7 @@ export default function StructuresPage() {
   const [structures, setStructures] = useState<Structure[]>([]);
 
   useEffect(() => {
-    fetch(`${API}/api/admin/structures`).then((r) => r.json()).then(setStructures);
+    adminFetch(`${API}/api/admin/structures`).then((r) => r.json()).then(setStructures);
   }, []);
 
   return (

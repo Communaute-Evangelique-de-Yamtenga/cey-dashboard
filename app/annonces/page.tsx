@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import { adminFetch } from "@/lib/api";
 
 const API = process.env.NEXT_PUBLIC_CEY_WEBSITE_URL ?? "http://localhost:3000";
 
@@ -11,7 +12,7 @@ export default function AnnoncesPage() {
   const [loading, setLoading] = useState(false);
 
   async function load() {
-    const res = await fetch(`${API}/api/admin/annonces`);
+    const res = await adminFetch(`${API}/api/admin/annonces`);
     setAnnonces(await res.json());
   }
 
@@ -21,7 +22,7 @@ export default function AnnoncesPage() {
     e.preventDefault();
     if (!text.trim()) return;
     setLoading(true);
-    await fetch(`${API}/api/admin/annonces`, {
+    await adminFetch(`${API}/api/admin/annonces`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ text, date: new Date().toLocaleDateString("fr-FR"), active: true }),
@@ -32,7 +33,7 @@ export default function AnnoncesPage() {
   }
 
   async function handleDelete(id: string) {
-    await fetch(`${API}/api/admin/annonces`, {
+    await adminFetch(`${API}/api/admin/annonces`, {
       method: "DELETE",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ id }),

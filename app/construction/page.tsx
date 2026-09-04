@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState, useRef } from "react";
+import { adminFetch } from "@/lib/api";
 
 const API = process.env.NEXT_PUBLIC_CEY_WEBSITE_URL ?? "http://localhost:3000";
 
@@ -16,8 +17,8 @@ export default function ConstructionPage() {
 
   async function load() {
     const [t, c] = await Promise.all([
-      fetch(`${API}/api/admin/temple-image`).then((r) => r.json()),
-      fetch(`${API}/api/admin/chantier-photos`).then((r) => r.json()),
+      adminFetch(`${API}/api/admin/temple-image`).then((r) => r.json()),
+      adminFetch(`${API}/api/admin/chantier-photos`).then((r) => r.json()),
     ]);
     setTempleImg(t);
     setChantierPhotos(Array.isArray(c) ? c : []);
@@ -29,7 +30,7 @@ export default function ConstructionPage() {
     const fd = new FormData();
     fd.append("file", file);
     fd.append("folder", `cey/${folder}`);
-    const res = await fetch(`${API}/api/admin/upload`, { method: "POST", body: fd });
+    const res = await adminFetch(`${API}/api/admin/upload`, { method: "POST", body: fd });
     const data = await res.json();
     if (!res.ok || data.error) { alert("Erreur upload : " + (data.error ?? res.status)); return null; }
     return data.url;
@@ -41,14 +42,14 @@ export default function ConstructionPage() {
     setUploading("temple");
     const url = await uploadFile(file, "temple");
     if (!url) { setUploading(null); return; }
-    await fetch(`${API}/api/admin/temple-image`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ url, caption: "" }) });
+    await adminFetch(`${API}/api/admin/temple-image`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ url, caption: "" }) });
     await load();
     setUploading(null);
     if (templeRef.current) templeRef.current.value = "";
   }
 
   async function handleTempleDelete() {
-    await fetch(`${API}/api/admin/temple-image`, { method: "DELETE" });
+    await adminFetch(`${API}/api/admin/temple-image`, { method: "DELETE" });
     setTempleImg(null);
   }
 
@@ -58,19 +59,19 @@ export default function ConstructionPage() {
     setUploading("chantier");
     for (const file of files) {
       const url = await uploadFile(file, "chantier");
-      await fetch(`${API}/api/admin/chantier-photos`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ url, caption: "", ordre: chantierPhotos.length }) });
+      await adminFetch(`${API}/api/admin/chantier-photos`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ url, caption: "", ordre: chantierPhotos.length }) });
     }
     await load();
     setUploading(null);
   }
 
   async function handleChantierDelete(id: string) {
-    await fetch(`${API}/api/admin/chantier-photos`, { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id }) });
+    await adminFetch(`${API}/api/admin/chantier-photos`, { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id }) });
     await load();
   }
 
   async function saveCaption(id: string, caption: string) {
-    await fetch(`${API}/api/admin/chantier-photos`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id, caption }) });
+    await adminFetch(`${API}/api/admin/chantier-photos`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id, caption }) });
     setEditingCaption(null);
     await load();
   }

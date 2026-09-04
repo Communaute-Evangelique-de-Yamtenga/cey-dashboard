@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState, useRef } from "react";
+import { adminFetch } from "@/lib/api";
 
 const API = process.env.NEXT_PUBLIC_CEY_WEBSITE_URL ?? "http://localhost:3000";
 
@@ -15,7 +16,7 @@ export default function PasteursPage() {
   const fileRef = useRef<HTMLInputElement>(null);
 
   async function load() {
-    const res = await fetch(`${API}/api/admin/pasteurs`);
+    const res = await adminFetch(`${API}/api/admin/pasteurs`);
     setItems(await res.json());
   }
 
@@ -28,7 +29,7 @@ export default function PasteursPage() {
     const fd = new FormData();
     fd.append("file", file);
     fd.append("folder", "cey/pasteurs");
-    const res = await fetch(`${API}/api/admin/upload`, { method: "POST", body: fd });
+    const res = await adminFetch(`${API}/api/admin/upload`, { method: "POST", body: fd });
     const { url } = await res.json();
     setForm((f) => ({ ...f, photo: url }));
     setUploading(false);
@@ -38,10 +39,10 @@ export default function PasteursPage() {
     e.preventDefault();
     setLoading(true);
     if (editing) {
-      await fetch(`${API}/api/admin/pasteurs`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: editing, ...form }) });
+      await adminFetch(`${API}/api/admin/pasteurs`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: editing, ...form }) });
       setEditing(null);
     } else {
-      await fetch(`${API}/api/admin/pasteurs`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(form) });
+      await adminFetch(`${API}/api/admin/pasteurs`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(form) });
     }
     setForm(empty);
     await load();
@@ -49,7 +50,7 @@ export default function PasteursPage() {
   }
 
   async function handleDelete(id: string) {
-    await fetch(`${API}/api/admin/pasteurs`, { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id }) });
+    await adminFetch(`${API}/api/admin/pasteurs`, { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id }) });
     await load();
   }
 

@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import { adminFetch } from "@/lib/api";
 
 const API = process.env.NEXT_PUBLIC_CEY_WEBSITE_URL ?? "http://localhost:3000";
 
@@ -13,7 +14,7 @@ export default function LocalisationPage() {
   const [loading, setLoading] = useState(false);
 
   async function load() {
-    const res = await fetch(`${API}/api/admin/localisations`);
+    const res = await adminFetch(`${API}/api/admin/localisations`);
     setItems(await res.json());
   }
 
@@ -23,10 +24,10 @@ export default function LocalisationPage() {
     e.preventDefault();
     setLoading(true);
     if (editing) {
-      await fetch(`${API}/api/admin/localisations`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: editing, ...form }) });
+      await adminFetch(`${API}/api/admin/localisations`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: editing, ...form }) });
       setEditing(null);
     } else {
-      await fetch(`${API}/api/admin/localisations`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(form) });
+      await adminFetch(`${API}/api/admin/localisations`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(form) });
     }
     setForm(empty);
     await load();
@@ -34,7 +35,7 @@ export default function LocalisationPage() {
   }
 
   async function handleDelete(id: string) {
-    await fetch(`${API}/api/admin/localisations`, { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id }) });
+    await adminFetch(`${API}/api/admin/localisations`, { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id }) });
     await load();
   }
 

@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState, useRef } from "react";
+import { adminFetch } from "@/lib/api";
 
 const API = process.env.NEXT_PUBLIC_CEY_WEBSITE_URL ?? "http://localhost:3000";
 
@@ -12,7 +13,7 @@ export default function HeroImagePage() {
   const fileRef = useRef<HTMLInputElement>(null);
 
   async function load() {
-    const res = await fetch(`${API}/api/admin/hero-image`);
+    const res = await adminFetch(`${API}/api/admin/hero-image`);
     const data = await res.json();
     setHeroImage(data);
     if (data?.caption) setCaption(data.caption);
@@ -27,9 +28,9 @@ export default function HeroImagePage() {
     const fd = new FormData();
     fd.append("file", file);
     fd.append("folder", "cey/hero");
-    const res = await fetch(`${API}/api/admin/upload`, { method: "POST", body: fd });
+    const res = await adminFetch(`${API}/api/admin/upload`, { method: "POST", body: fd });
     const { url } = await res.json();
-    await fetch(`${API}/api/admin/hero-image`, {
+    await adminFetch(`${API}/api/admin/hero-image`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ url, caption }),
@@ -40,14 +41,14 @@ export default function HeroImagePage() {
   }
 
   async function handleDelete() {
-    await fetch(`${API}/api/admin/hero-image`, { method: "DELETE" });
+    await adminFetch(`${API}/api/admin/hero-image`, { method: "DELETE" });
     setHeroImage(null);
     setCaption("");
   }
 
   async function handleCaptionSave() {
     if (!heroImage) return;
-    await fetch(`${API}/api/admin/hero-image`, {
+    await adminFetch(`${API}/api/admin/hero-image`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ url: heroImage.url, caption }),

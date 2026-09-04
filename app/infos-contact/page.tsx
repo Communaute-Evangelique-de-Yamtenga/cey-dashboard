@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import { adminFetch } from "@/lib/api";
 
 const API = process.env.NEXT_PUBLIC_CEY_WEBSITE_URL ?? "http://localhost:3000";
 
@@ -12,7 +13,7 @@ export default function InfosContactPage() {
   const [saved, setSaved] = useState(false);
 
   useEffect(() => {
-    fetch(`${API}/api/admin/infos-contact`).then((r) => r.json()).then((data) => {
+    adminFetch(`${API}/api/admin/infos-contact`).then((r) => r.json()).then((data) => {
       if (data) { setInfos(data); setForm({ adresse: data.adresse, telephone: data.telephone, horaires: data.horaires, facebook: data.facebook, youtube: data.youtube, tiktok: data.tiktok }); }
     });
   }, []);
@@ -21,7 +22,7 @@ export default function InfosContactPage() {
     e.preventDefault();
     if (!infos) return;
     setSaving(true);
-    await fetch(`${API}/api/admin/infos-contact`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: infos.id, ...form }) });
+    await adminFetch(`${API}/api/admin/infos-contact`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: infos.id, ...form }) });
     setSaving(false);
     setSaved(true);
     setTimeout(() => setSaved(false), 3000);
