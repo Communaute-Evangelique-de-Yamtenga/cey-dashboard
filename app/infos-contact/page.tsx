@@ -1,0 +1,67 @@
+"use client";
+import { useEffect, useState } from "react";
+
+const API = process.env.NEXT_PUBLIC_CEY_WEBSITE_URL ?? "http://localhost:3000";
+
+interface InfosContact { id: string; adresse: string; telephone: string; horaires: string; facebook: string; youtube: string; tiktok: string; }
+
+export default function InfosContactPage() {
+  const [infos, setInfos] = useState<InfosContact | null>(null);
+  const [form, setForm] = useState({ adresse: "", telephone: "", horaires: "", facebook: "", youtube: "", tiktok: "" });
+  const [saving, setSaving] = useState(false);
+  const [saved, setSaved] = useState(false);
+
+  useEffect(() => {
+    fetch(`${API}/api/admin/infos-contact`).then((r) => r.json()).then((data) => {
+      if (data) { setInfos(data); setForm({ adresse: data.adresse, telephone: data.telephone, horaires: data.horaires, facebook: data.facebook, youtube: data.youtube, tiktok: data.tiktok }); }
+    });
+  }, []);
+
+  async function handleSave(e: React.FormEvent) {
+    e.preventDefault();
+    if (!infos) return;
+    setSaving(true);
+    await fetch(`${API}/api/admin/infos-contact`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: infos.id, ...form }) });
+    setSaving(false);
+    setSaved(true);
+    setTimeout(() => setSaved(false), 3000);
+  }
+
+  return (
+    <div className="space-y-6">
+      <h1 className="text-2xl font-bold text-gray-900">Infos de contact</h1>
+
+      <div className="bg-white rounded-xl border border-gray-200 p-5">
+        <form onSubmit={handleSave} className="space-y-4">
+          <div>
+            <label className="block text-xs text-gray-500 mb-1">Adresse — affichée sur la page Contact</label>
+            <input value={form.adresse} onChange={(e) => setForm({ ...form, adresse: e.target.value })} placeholder="Ex: Temple principal — quartier Yamtenga, Ouagadougou" className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+          <div>
+            <label className="block text-xs text-gray-500 mb-1">Téléphone</label>
+            <input value={form.telephone} onChange={(e) => setForm({ ...form, telephone: e.target.value })} placeholder="Ex: +226 XX XX XX XX" className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+          <div>
+            <label className="block text-xs text-gray-500 mb-1">Horaires d'accueil — affichés sur la page Contact</label>
+            <textarea value={form.horaires} onChange={(e) => setForm({ ...form, horaires: e.target.value })} placeholder="Ex: Dimanche 8h30 · Mercredi 18h30&#10;Secrétariat : en semaine, sur rendez-vous" rows={3} className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none" />
+          </div>
+          <div>
+            <label className="block text-xs text-gray-500 mb-1">Lien Facebook</label>
+            <input value={form.facebook} onChange={(e) => setForm({ ...form, facebook: e.target.value })} placeholder="https://www.facebook.com/..." className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+          <div>
+            <label className="block text-xs text-gray-500 mb-1">Lien YouTube</label>
+            <input value={form.youtube} onChange={(e) => setForm({ ...form, youtube: e.target.value })} placeholder="https://www.youtube.com/..." className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+          <div>
+            <label className="block text-xs text-gray-500 mb-1">Lien TikTok</label>
+            <input value={form.tiktok} onChange={(e) => setForm({ ...form, tiktok: e.target.value })} placeholder="https://www.tiktok.com/..." className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+          <button type="submit" disabled={saving} className="bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-blue-700 disabled:opacity-50">
+            {saving ? "Sauvegarde..." : saved ? "Sauvegardé ✓" : "Sauvegarder"}
+          </button>
+        </form>
+      </div>
+    </div>
+  );
+}
