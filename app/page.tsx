@@ -33,6 +33,7 @@ export default async function DashboardPage() {
         <h2 className="font-semibold text-gray-800 mb-4">Accès rapides</h2>
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
           {[
+            { href: "/hero-image", label: "Image à la une", icon: "🖼️" },
             { href: "/annonces", label: "Nouvelle annonce", icon: "📢" },
             { href: "/evenements", label: "Nouvel événement", icon: "📅" },
             { href: "/pasteurs", label: "Ajouter un pasteur", icon: "👤" },
