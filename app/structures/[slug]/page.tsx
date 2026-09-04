@@ -1,0 +1,360 @@
+"use client";
+import { useEffect, useState, useRef } from "react";
+import { useParams } from "next/navigation";
+import Link from "next/link";
+
+const API = process.env.NEXT_PUBLIC_CEY_WEBSITE_URL ?? "http://localhost:3000";
+
+interface Structure { slug: string; id_sigle: string; full_name: string; public_cible: string; rendez_vous: string; description: string; mission: string; photo_principale: string | null; photo_bureau: string | null; }
+interface Activite { id: string; title: string; date: string; description: string; photo: string | null; type: "upcoming" | "past"; ordre: number; }
+interface BureauMember { id: string; role: string; nom: string; mission: string; photo: string | null; ordre: number; }
+interface GaleriePhoto { id: string; url: string; ordre: number; }
+
+const emptyActivite = { title: "", date: "", description: "", photo: null as string | null, type: "upcoming" as "upcoming" | "past", ordre: 1 };
+const emptyBureau = { role: "", nom: "", mission: "", photo: null as string | null, ordre: 1 };
+
+export default function StructureDetailPage() {
+  const { slug } = useParams<{ slug: string }>();
+  const [structure, setStructure] = useState<Structure | null>(null);
+  const [activites, setActivites] = useState<Activite[]>([]);
+  const [bureau, setBureau] = useState<BureauMember[]>([]);
+  const [galerie, setGalerie] = useState<GaleriePhoto[]>([]);
+  const [infoForm, setInfoForm] = useState({ full_name: "", public_cible: "", rendez_vous: "", description: "", mission: "" });
+  const [activiteForm, setActiviteForm] = useState(emptyActivite);
+  const [editingActivite, setEditingActivite] = useState<string | null>(null);
+  const [bureauForm, setBureauForm] = useState(emptyBureau);
+  const [editingBureau, setEditingBureau] = useState<string | null>(null);
+  const [uploading, setUploading] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+
+  const principaleRef = useRef<HTMLInputElement>(null);
+  const bureauImgRef = useRef<HTMLInputElement>(null);
+  const activitePhotoRef = useRef<HTMLInputElement>(null);
+  const bureauPhotoRef = useRef<HTMLInputElement>(null);
+  const galerieRef = useRef<HTMLInputElement>(null);
+
+  async function load() {
+    const [s, a, b, g] = await Promise.all([
+      fetch(`${API}/api/admin/structures`).then((r) => r.json()),
+      fetch(`${API}/api/admin/structure-activites?slug=${slug}`).then((r) => r.json()),
+      fetch(`${API}/api/admin/structure-bureau?slug=${slug}`).then((r) => r.json()),
+      fetch(`${API}/api/admin/structure-galerie?slug=${slug}`).then((r) => r.json()),
+    ]);
+    const found = s.find((x: Structure) => x.slug === slug);
+    if (found) {
+      setStructure(found);
+      setInfoForm({ full_name: found.full_name, public_cible: found.public_cible, rendez_vous: found.rendez_vous, description: found.description, mission: found.mission });
+    }
+    setActivites(Array.isArray(a) ? a : []);
+    setBureau(Array.isArray(b) ? b : []);
+    setGalerie(Array.isArray(g) ? g : []);
+  }
+
+  useEffect(() => { load(); }, [slug]);
+
+  async function uploadFile(file: File, folder: string): Promise<string | null> {
+    const fd = new FormData();
+    fd.append("file", file);
+    fd.append("folder", `cey/structures/${folder}`);
+    const res = await fetch(`${API}/api/admin/upload`, { method: "POST", body: fd });
+    const data = await res.json();
+    return data.url ?? null;
+  }
+
+  async function handleSaveInfo(e: React.FormEvent) {
+    e.preventDefault();
+    setSaving(true);
+    await fetch(`${API}/api/admin/structures`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ slug, ...infoForm }) });
+    await load();
+    setSaving(false);
+  }
+
+  async function handleUploadPrincipale(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0]; if (!file) return;
+    setUploading("principale");
+    const url = await uploadFile(file, slug);
+    if (url) await fetch(`${API}/api/admin/structures`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ slug, photo_principale: url }) });
+    await load(); setUploading(null);
+  }
+
+  async function handleUploadBureauImg(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0]; if (!file) return;
+    setUploading("bureau_img");
+    const url = await uploadFile(file, slug);
+    if (url) await fetch(`${API}/api/admin/structures`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ slug, photo_bureau: url }) });
+    await load(); setUploading(null);
+  }
+
+  async function handleSubmitActivite(e: React.FormEvent) {
+    e.preventDefault(); setSaving(true);
+    const currentPhoto = activiteForm.photo;
+    if (editingActivite) {
+      await fetch(`${API}/api/admin/structure-activites`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: editingActivite, ...activiteForm, photo: currentPhoto }) });
+      setEditingActivite(null);
+    } else {
+      await fetch(`${API}/api/admin/structure-activites`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ structure_slug: slug, ...activiteForm, photo: currentPhoto }) });
+    }
+    setActiviteForm(emptyActivite);
+    if (activitePhotoRef.current) activitePhotoRef.current.value = "";
+    await load(); setSaving(false);
+  }
+
+  async function handleUploadActivitePhoto(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0]; if (!file) return;
+    setUploading("activite_photo");
+    const url = await uploadFile(file, slug);
+    if (url) setActiviteForm((f) => ({ ...f, photo: url }));
+    setUploading(null);
+  }
+
+  async function handleDeleteActivite(id: string) {
+    await fetch(`${API}/api/admin/structure-activites`, { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id }) });
+    await load();
+  }
+
+  async function handleSubmitBureau(e: React.FormEvent) {
+    e.preventDefault(); setSaving(true);
+    if (editingBureau) {
+      await fetch(`${API}/api/admin/structure-bureau`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: editingBureau, ...bureauForm }) });
+      setEditingBureau(null);
+    } else {
+      await fetch(`${API}/api/admin/structure-bureau`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ structure_slug: slug, ...bureauForm }) });
+    }
+    setBureauForm(emptyBureau); await load(); setSaving(false);
+  }
+
+  async function handleUploadBureauPhoto(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0]; if (!file) return;
+    setUploading("bureau_photo");
+    const url = await uploadFile(file, slug);
+    if (url) setBureauForm((f) => ({ ...f, photo: url }));
+    setUploading(null);
+  }
+
+  async function handleDeleteBureau(id: string) {
+    await fetch(`${API}/api/admin/structure-bureau`, { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id }) });
+    await load();
+  }
+
+  async function handleUploadGalerie(e: React.ChangeEvent<HTMLInputElement>) {
+    const files = Array.from(e.target.files ?? []); if (!files.length) return;
+    setUploading("galerie");
+    for (const file of files) {
+      const url = await uploadFile(file, slug);
+      if (url) await fetch(`${API}/api/admin/structure-galerie`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ structure_slug: slug, url, ordre: galerie.length + 1 }) });
+    }
+    await load(); setUploading(null);
+  }
+
+  async function handleDeleteGalerie(id: string) {
+    await fetch(`${API}/api/admin/structure-galerie`, { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id }) });
+    await load();
+  }
+
+  if (!structure) return <p className="text-sm text-gray-400">Chargement...</p>;
+
+  const upcoming = activites.filter((a) => a.type === "upcoming");
+  const past = activites.filter((a) => a.type === "past");
+
+  return (
+    <div className="space-y-8">
+      <div className="flex items-center gap-3">
+        <Link href="/structures" className="text-sm text-blue-500 hover:text-blue-700">← Structures</Link>
+        <h1 className="text-2xl font-bold text-gray-900">{structure.id_sigle}</h1>
+        <span className="text-sm text-gray-500">{structure.full_name}</span>
+      </div>
+
+      {/* Infos générales */}
+      <div className="bg-white rounded-xl border border-gray-200 p-5">
+        <h2 className="font-semibold text-gray-800 mb-4">Informations générales</h2>
+        <form onSubmit={handleSaveInfo} className="grid grid-cols-2 gap-3">
+          <div className="col-span-2">
+            <label className="block text-xs text-gray-500 mb-1">Nom complet de la structure</label>
+            <input value={infoForm.full_name} onChange={(e) => setInfoForm({ ...infoForm, full_name: e.target.value })} placeholder="Ex: Jeunesse des Assemblées de Dieu" className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+          <div>
+            <label className="block text-xs text-gray-500 mb-1">Public cible</label>
+            <input value={infoForm.public_cible} onChange={(e) => setInfoForm({ ...infoForm, public_cible: e.target.value })} placeholder="Ex: Adolescents & jeunes" className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+          <div>
+            <label className="block text-xs text-gray-500 mb-1">Jour & heure du rendez-vous</label>
+            <input value={infoForm.rendez_vous} onChange={(e) => setInfoForm({ ...infoForm, rendez_vous: e.target.value })} placeholder="Ex: Samedi · 15h00" className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+          <div className="col-span-2">
+            <label className="block text-xs text-gray-500 mb-1">Description — présentation générale de la structure</label>
+            <textarea value={infoForm.description} onChange={(e) => setInfoForm({ ...infoForm, description: e.target.value })} placeholder="Ex: La structure de la jeunesse..." rows={2} className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none" />
+          </div>
+          <div className="col-span-2">
+            <label className="block text-xs text-gray-500 mb-1">Mission — rôle et objectifs de la structure</label>
+            <textarea value={infoForm.mission} onChange={(e) => setInfoForm({ ...infoForm, mission: e.target.value })} placeholder="Ex: Elle organise les rencontres..." rows={2} className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none" />
+          </div>
+          <button type="submit" disabled={saving} className="bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-blue-700 disabled:opacity-50 col-span-2">Sauvegarder</button>
+        </form>
+      </div>
+
+      {/* Photo principale */}
+      <div className="bg-white rounded-xl border border-gray-200 p-5">
+        <div className="flex items-center justify-between mb-4">
+          <div>
+            <h2 className="font-semibold text-gray-800">Photo principale</h2>
+            <p className="text-xs text-gray-400 mt-0.5">Affichée à côté du bouton "Rejoindre cette structure"</p>
+          </div>
+          <input ref={principaleRef} type="file" accept="image/*" onChange={handleUploadPrincipale} className="hidden" />
+          <button onClick={() => principaleRef.current?.click()} disabled={uploading === "principale"} className="bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-blue-700 disabled:opacity-50">
+            {uploading === "principale" ? "Upload..." : structure.photo_principale ? "Remplacer" : "+ Ajouter"}
+          </button>
+        </div>
+        {structure.photo_principale ? (
+          <img src={structure.photo_principale} alt="principale" className="w-full max-w-lg h-52 object-cover rounded-lg" />
+        ) : (
+          <div className="w-full max-w-lg h-52 rounded-lg bg-gray-50 border-2 border-dashed border-gray-200 flex items-center justify-center text-sm text-gray-400">Aucune photo</div>
+        )}
+      </div>
+
+      {/* Activités */}
+      <div className="bg-white rounded-xl border border-gray-200 p-5">
+        <h2 className="font-semibold text-gray-800 mb-4">Activités</h2>
+        <form onSubmit={handleSubmitActivite} className="grid grid-cols-2 gap-3 mb-4">
+          <input value={activiteForm.title} onChange={(e) => setActiviteForm({ ...activiteForm, title: e.target.value })} placeholder="Titre" required className="border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          <input value={activiteForm.date} onChange={(e) => setActiviteForm({ ...activiteForm, date: e.target.value })} placeholder="Date (ex: Sam. 12 juillet)" required className="border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          <textarea value={activiteForm.description} onChange={(e) => setActiviteForm({ ...activiteForm, description: e.target.value })} placeholder="Description" rows={2} className="border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 col-span-2 resize-none" />
+          <select value={activiteForm.type} onChange={(e) => setActiviteForm({ ...activiteForm, type: e.target.value as "upcoming" | "past" })} className="border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <option value="upcoming">À venir</option>
+            <option value="past">Passée</option>
+          </select>
+          <div className="flex items-center gap-2">
+            <input ref={activitePhotoRef} type="file" accept="image/*" onChange={handleUploadActivitePhoto} className="hidden" />
+            <button type="button" onClick={() => activitePhotoRef.current?.click()} className="border border-gray-300 rounded-lg px-3 py-2 text-sm hover:bg-gray-50">{uploading === "activite_photo" ? "Upload..." : "Photo"}</button>
+            {activiteForm.photo && <img src={activiteForm.photo} alt="" className="w-10 h-10 rounded object-cover" />}
+          </div>
+          <div className="flex gap-2 col-span-2">
+            <button type="submit" disabled={saving} className="bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-blue-700 disabled:opacity-50">{editingActivite ? "Mettre à jour" : "Ajouter"}</button>
+            {editingActivite && <button type="button" onClick={() => { setEditingActivite(null); setActiviteForm(emptyActivite); }} className="px-4 py-2 rounded-lg text-sm border border-gray-300 hover:bg-gray-50">Annuler</button>}
+          </div>
+        </form>
+
+        {upcoming.length > 0 && (
+          <div className="mb-3">
+            <p className="text-xs font-bold uppercase tracking-wide text-blue-600 mb-2">À venir</p>
+            <div className="divide-y divide-gray-100 border border-gray-100 rounded-lg">
+              {upcoming.map((a) => (
+                <div key={a.id} className="flex items-center justify-between p-3">
+                  <div className="flex items-center gap-3">
+                    {a.photo && <img src={a.photo} alt="" className="w-10 h-10 rounded object-cover" />}
+                    <div>
+                      <p className="text-sm font-medium text-gray-800">{a.title}</p>
+                      <p className="text-xs text-gray-400">{a.date}</p>
+                    </div>
+                  </div>
+                  <div className="flex gap-2">
+                    <button onClick={() => { setEditingActivite(a.id); setActiviteForm({ title: a.title, date: a.date, description: a.description, photo: a.photo, type: a.type, ordre: a.ordre }); }} className="text-xs text-blue-500 hover:text-blue-700">Modifier</button>
+                    <button onClick={() => handleDeleteActivite(a.id)} className="text-xs text-red-500 hover:text-red-700">Supprimer</button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {past.length > 0 && (
+          <div>
+            <p className="text-xs font-bold uppercase tracking-wide text-red-500 mb-2">Passées</p>
+            <div className="divide-y divide-gray-100 border border-gray-100 rounded-lg">
+              {past.map((a) => (
+                <div key={a.id} className="flex items-center justify-between p-3">
+                  <div className="flex items-center gap-3">
+                    {a.photo && <img src={a.photo} alt="" className="w-10 h-10 rounded object-cover" />}
+                    <div>
+                      <p className="text-sm font-medium text-gray-800">{a.title}</p>
+                      <p className="text-xs text-gray-400">{a.date}</p>
+                    </div>
+                  </div>
+                  <div className="flex gap-2">
+                    <button onClick={() => { setEditingActivite(a.id); setActiviteForm({ title: a.title, date: a.date, description: a.description, photo: a.photo, type: a.type, ordre: a.ordre }); }} className="text-xs text-blue-500 hover:text-blue-700">Modifier</button>
+                    <button onClick={() => handleDeleteActivite(a.id)} className="text-xs text-red-500 hover:text-red-700">Supprimer</button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Bureau */}
+      <div className="bg-white rounded-xl border border-gray-200 p-5">
+        <h2 className="font-semibold text-gray-800 mb-4">Bureau de la structure</h2>
+
+        {/* Photo du bureau */}
+        <div className="flex items-center justify-between mb-4">
+          <div>
+            <p className="text-sm text-gray-700 font-medium">Photo d'ensemble du bureau</p>
+            <p className="text-xs text-gray-400">Affichée dans la section "Ils la conduisent"</p>
+          </div>
+          <input ref={bureauImgRef} type="file" accept="image/*" onChange={handleUploadBureauImg} className="hidden" />
+          <button onClick={() => bureauImgRef.current?.click()} disabled={uploading === "bureau_img"} className="bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-blue-700 disabled:opacity-50">
+            {uploading === "bureau_img" ? "Upload..." : structure.photo_bureau ? "Remplacer" : "+ Ajouter"}
+          </button>
+        </div>
+        {structure.photo_bureau && <img src={structure.photo_bureau} alt="bureau" className="w-full max-w-lg h-44 object-cover rounded-lg mb-4" />}
+
+        {/* Membres du bureau */}
+        <form onSubmit={handleSubmitBureau} className="grid grid-cols-2 gap-3 mb-4">
+          <input value={bureauForm.role} onChange={(e) => setBureauForm({ ...bureauForm, role: e.target.value })} placeholder="Rôle (ex: Responsable)" required className="border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          <input value={bureauForm.nom} onChange={(e) => setBureauForm({ ...bureauForm, nom: e.target.value })} placeholder="Nom complet" className="border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          <textarea value={bureauForm.mission} onChange={(e) => setBureauForm({ ...bureauForm, mission: e.target.value })} placeholder="Mission / description du rôle" rows={2} className="border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 col-span-2 resize-none" />
+          <div className="flex items-center gap-2">
+            <input ref={bureauPhotoRef} type="file" accept="image/*" onChange={handleUploadBureauPhoto} className="hidden" />
+            <button type="button" onClick={() => bureauPhotoRef.current?.click()} className="border border-gray-300 rounded-lg px-3 py-2 text-sm hover:bg-gray-50">{uploading === "bureau_photo" ? "Upload..." : "Photo"}</button>
+            {bureauForm.photo && <img src={bureauForm.photo} alt="" className="w-10 h-10 rounded-full object-cover" />}
+          </div>
+          <div className="flex gap-2">
+            <button type="submit" disabled={saving} className="bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-blue-700 disabled:opacity-50">{editingBureau ? "Mettre à jour" : "Ajouter"}</button>
+            {editingBureau && <button type="button" onClick={() => { setEditingBureau(null); setBureauForm(emptyBureau); }} className="px-4 py-2 rounded-lg text-sm border border-gray-300 hover:bg-gray-50">Annuler</button>}
+          </div>
+        </form>
+
+        <div className="divide-y divide-gray-100 border border-gray-100 rounded-lg">
+          {bureau.length === 0 && <p className="text-sm text-gray-400 p-4">Aucun membre du bureau.</p>}
+          {bureau.map((m) => (
+            <div key={m.id} className="flex items-center justify-between p-3">
+              <div className="flex items-center gap-3">
+                {m.photo ? <img src={m.photo} alt={m.nom} className="w-10 h-10 rounded-full object-cover" /> : <div className="w-10 h-10 rounded-full bg-gray-100 flex items-center justify-center text-gray-400 text-xs">👤</div>}
+                <div>
+                  <p className="text-xs font-bold uppercase text-blue-600">{m.role}</p>
+                  <p className="text-sm font-medium text-gray-800">{m.nom || "Nom à compléter"}</p>
+                </div>
+              </div>
+              <div className="flex gap-2">
+                <button onClick={() => { setEditingBureau(m.id); setBureauForm({ role: m.role, nom: m.nom, mission: m.mission, photo: m.photo, ordre: m.ordre }); }} className="text-xs text-blue-500 hover:text-blue-700">Modifier</button>
+                <button onClick={() => handleDeleteBureau(m.id)} className="text-xs text-red-500 hover:text-red-700">Supprimer</button>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Galerie */}
+      <div className="bg-white rounded-xl border border-gray-200 p-5">
+        <div className="flex items-center justify-between mb-4">
+          <h2 className="font-semibold text-gray-800">Galerie</h2>
+          <input ref={galerieRef} type="file" accept="image/*" multiple onChange={handleUploadGalerie} className="hidden" />
+          <button onClick={() => galerieRef.current?.click()} disabled={uploading === "galerie"} className="bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-blue-700 disabled:opacity-50">
+            {uploading === "galerie" ? "Upload..." : "+ Ajouter des photos"}
+          </button>
+        </div>
+        {galerie.length === 0 ? (
+          <p className="text-sm text-gray-400">Aucune photo dans la galerie.</p>
+        ) : (
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+            {galerie.map((p) => (
+              <div key={p.id} className="group relative">
+                <img src={p.url} alt="" className="w-full h-28 object-cover rounded-lg" />
+                <button onClick={() => handleDeleteGalerie(p.id)} className="absolute top-1.5 right-1.5 bg-red-500 text-white rounded-full w-5 h-5 text-xs hidden group-hover:flex items-center justify-center">×</button>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
