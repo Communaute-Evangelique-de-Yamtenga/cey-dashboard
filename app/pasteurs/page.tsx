@@ -3,8 +3,8 @@ import { useEffect, useState, useRef } from "react";
 
 const API = process.env.NEXT_PUBLIC_CEY_WEBSITE_URL ?? "http://localhost:3000";
 
-interface Pasteur { id: string; name: string; role: string; description: string; photo: string; ordre: number; }
-const empty = { name: "", role: "", description: "", photo: "", ordre: 0 };
+interface Pasteur { id: string; name: string; role: string; description: string; photo: string; }
+const empty = { name: "", role: "", description: "", photo: "" };
 
 export default function PasteursPage() {
   const [items, setItems] = useState<Pasteur[]>([]);
@@ -55,7 +55,7 @@ export default function PasteursPage() {
 
   function startEdit(p: Pasteur) {
     setEditing(p.id);
-    setForm({ name: p.name, role: p.role, description: p.description, photo: p.photo, ordre: p.ordre });
+    setForm({ name: p.name, role: p.role, description: p.description, photo: p.photo });
   }
 
   return (
@@ -66,8 +66,7 @@ export default function PasteursPage() {
         <form onSubmit={handleSubmit} className="grid grid-cols-2 gap-3">
           <input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="Nom complet" required className="border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
           <input value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value })} placeholder="Rôle" required className="border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
-          <textarea value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} placeholder="Description" rows={2} className="border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 col-span-2 resize-none" />
-          <input type="number" value={form.ordre} onChange={(e) => setForm({ ...form, ordre: Number(e.target.value) })} placeholder="Ordre d'affichage" className="border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          <textarea value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} placeholder="Description (affichée sous le nom sur la page Pasteurs)" rows={2} className="border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 col-span-2 resize-none" />
           <div className="flex items-center gap-3">
             <input ref={fileRef} type="file" accept="image/*" onChange={handleUpload} className="hidden" />
             <button type="button" onClick={() => fileRef.current?.click()} className="border border-gray-300 rounded-lg px-3 py-2 text-sm hover:bg-gray-50">{uploading ? "Upload..." : "Photo"}</button>
