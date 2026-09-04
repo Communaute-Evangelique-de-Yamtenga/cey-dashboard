@@ -77,9 +77,18 @@ export default function MessagesPage() {
             <div className="bg-gray-50 rounded-lg p-4">
               <p className="text-sm text-gray-800 whitespace-pre-wrap">{selected.message}</p>
             </div>
-            <a href={`mailto:${selected.contact}`} className="mt-4 inline-block bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-blue-700">
-              Répondre par email
-            </a>
+            <div className="mt-4 flex gap-2">
+              {/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(selected.contact) && (
+                <button onClick={() => { window.location.href = `mailto:${selected.contact}`; }} className="bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-blue-700">
+                  Répondre par email
+                </button>
+              )}
+              {/^[\d\s+\-().]{6,}$/.test(selected.contact) && (
+                <button onClick={() => { navigator.clipboard.writeText(selected.contact); alert(`Numéro copié : ${selected.contact}`); }} className="bg-green-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-green-700">
+                  Copier le numéro
+                </button>
+              )}
+            </div>
           </div>
         ) : (
           <div className="bg-white rounded-xl border border-gray-200 p-5 flex items-center justify-center text-sm text-gray-400">
