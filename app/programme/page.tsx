@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 const API = process.env.NEXT_PUBLIC_CEY_WEBSITE_URL ?? "http://localhost:3000";
 
 interface ProgramItem { id: string; day: string; title: string; hours: string; ordre: number; }
-const empty = { day: "", title: "", hours: "", ordre: 0 };
+const empty = { day: "", title: "", hours: "", ordre: 1 };
 
 export default function ProgrammePage() {
   const [items, setItems] = useState<ProgramItem[]>([]);
@@ -52,7 +52,10 @@ export default function ProgrammePage() {
           <input value={form.day} onChange={(e) => setForm({ ...form, day: e.target.value })} placeholder="Jour (ex: MARDI)" required className="border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
           <input value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="Titre (ex: Étude Biblique)" required className="border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
           <input value={form.hours} onChange={(e) => setForm({ ...form, hours: e.target.value })} placeholder="Horaires (ex: 19h00 – 20h30)" required className="border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
-          <input type="number" value={form.ordre} onChange={(e) => setForm({ ...form, ordre: Number(e.target.value) })} placeholder="Ordre d'affichage" className="border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          <div>
+            <input type="number" value={form.ordre} min={1} onChange={(e) => setForm({ ...form, ordre: Math.max(1, Number(e.target.value)) })} placeholder="Ordre d'affichage" className="border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 w-full" />
+            <p className="text-xs text-gray-400 mt-1">Définit la position d'affichage sur le site (1 = en premier)</p>
+          </div>
           <div className="flex gap-2 col-span-2">
             <button type="submit" disabled={loading} className="bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-blue-700 disabled:opacity-50">{editing ? "Mettre à jour" : "Ajouter"}</button>
             {editing && <button type="button" onClick={() => { setEditing(null); setForm(empty); }} className="px-4 py-2 rounded-lg text-sm border border-gray-300 hover:bg-gray-50">Annuler</button>}
