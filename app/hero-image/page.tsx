@@ -57,20 +57,20 @@ export default function HeroImagePage() {
   }
 
   return (
-    <div className="space-y-6">
-      <h1 className="text-2xl font-bold text-gray-900">Image à la une</h1>
+    <div className="space-y-6 animate-fade-in">
+      <h1 className="page-title">Image à la une</h1>
 
-      <div className="bg-white rounded-xl border border-gray-200 p-5">
+      <div className="content-card">
         <div className="flex items-center justify-between mb-4">
           <div>
-            <h2 className="font-semibold text-gray-800">Image principale (Hero)</h2>
-            <p className="text-xs text-gray-400 mt-0.5">Affichée en haut de la page d'accueil — 1 seule image</p>
+            <h2 className="font-semibold text-[var(--text-primary)]">Image principale (Hero)</h2>
+            <p className="text-xs text-[var(--text-secondary)] mt-0.5">Affichée en haut de la page d'accueil — 1 seule image</p>
           </div>
           <input ref={fileRef} type="file" accept="image/*" onChange={handleUpload} className="hidden" />
           <button
             onClick={() => fileRef.current?.click()}
             disabled={uploading}
-            className="bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-blue-700 disabled:opacity-50"
+            className="bg-[var(--accent-purple)] text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-[#6d28d9] transition-colors disabled:opacity-50"
           >
             {uploading ? "Upload..." : heroImage ? "Remplacer" : "+ Ajouter"}
           </button>
@@ -79,10 +79,10 @@ export default function HeroImagePage() {
         {heroImage ? (
           <div className="space-y-3">
             <div className="relative group w-full max-w-lg">
-              <img src={heroImage.url} alt={heroImage.caption || "Image à la une"} className="w-full h-60 object-cover rounded-lg" />
+              <img src={heroImage.url} alt={heroImage.caption || "Image à la une"} className="w-full h-60 object-cover rounded-lg border border-[var(--border-subtle)]" />
               <button
                 onClick={handleDelete}
-                className="absolute top-2 right-2 bg-red-500 text-white rounded-full w-6 h-6 text-xs hidden group-hover:flex items-center justify-center"
+                className="absolute top-2 right-2 bg-[#f87171] hover:bg-[#ef4444] text-white rounded-full w-6 h-6 text-xs hidden group-hover:flex items-center justify-center transition-colors shadow-lg"
               >×</button>
             </div>
             <div className="flex gap-2 max-w-lg">
@@ -90,15 +90,15 @@ export default function HeroImagePage() {
                 value={caption}
                 onChange={(e) => setCaption(e.target.value)}
                 placeholder="Légende (ex: 31 Jours de prière)"
-                className="flex-1 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="flex-1 bg-[var(--bg-input)] border border-[var(--border-subtle)] text-[var(--text-primary)] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[var(--accent-purple)] transition-colors"
               />
-              <button onClick={handleCaptionSave} className="bg-gray-800 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-gray-900">
+              <button onClick={handleCaptionSave} className="bg-[var(--bg-surface-hover)] border border-[var(--border-subtle)] text-[var(--text-primary)] px-4 py-2 rounded-lg text-sm font-medium hover:bg-[var(--accent-purple)] hover:text-white hover:border-transparent transition-all shadow-[0_0_15px_rgba(124,58,237,0)] hover:shadow-[0_0_15px_rgba(124,58,237,0.3)]">
                 Sauvegarder
               </button>
             </div>
           </div>
         ) : (
-          <div className="w-full max-w-lg h-60 rounded-lg bg-gray-50 border-2 border-dashed border-gray-200 flex items-center justify-center text-sm text-gray-400">
+          <div className="w-full max-w-lg h-60 rounded-lg bg-[var(--bg-input)] border-2 border-dashed border-[var(--border-subtle)] flex items-center justify-center text-sm text-[var(--text-muted)]">
             Aucune image à la une
           </div>
         )}

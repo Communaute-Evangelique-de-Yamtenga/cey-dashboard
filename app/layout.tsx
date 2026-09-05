@@ -3,31 +3,30 @@ import { useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
-import type { Metadata } from "next";
 import { Geist } from "next/font/google";
 import "./globals.css";
 
 const geist = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
 
 const nav = [
-  { href: "/", label: "Tableau de bord", icon: "⊞" },
-  { href: "/annonces", label: "Annonces", icon: "📢" },
-  { href: "/evenements", label: "Événements", icon: "📅" },
-  { href: "/pasteurs", label: "Pasteurs", icon: "👤" },
-  { href: "/messages", label: "Messages", icon: "✉️" },
-  { href: "/infos-contact", label: "Infos contact", icon: "📞" },
-  { href: "/localisation", label: "Localisation", icon: "📍" },
-  { href: "/structures", label: "Structures", icon: "🏛️" },
-  { href: "/hero-image", label: "Image à la une", icon: "🖼️" },
-  { href: "/construction", label: "Construction", icon: "🏗️" },
-  { href: "/programme", label: "Programme", icon: "🗓️" },
-  { href: "/utilisateurs", label: "Utilisateurs", icon: "👥" },
+  { href: "/", label: "Tableau de bord", icon: "/icones/tableau_de_bord.png" },
+  { href: "/annonces", label: "Annonces", icon: "/icones/annonces.png" },
+  { href: "/evenements", label: "Événements", icon: "/icones/évènement.png" },
+  { href: "/pasteurs", label: "Pasteurs", icon: "/icones/pasteurs.png" },
+  { href: "/messages", label: "Messages", icon: "/icones/message.png" },
+  { href: "/infos-contact", label: "Infos contact", icon: "/icones/info_contact.png" },
+  { href: "/localisation", label: "Localisation", icon: "/icones/localisation.png" },
+  { href: "/structures", label: "Structures", icon: "/icones/structures.png" },
+  { href: "/hero-image", label: "Image à la une", icon: "/icones/image_a_la_une.png" },
+  { href: "/construction", label: "Construction", icon: "/icones/construction.png" },
+  { href: "/programme", label: "Programme", icon: "/icones/programme.png" },
+  { href: "/utilisateurs", label: "Utilisateurs", icon: "/icones/utilisateurs.png" },
 ];
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
-  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [searchQuery, setSearchQuery] = useState("");
 
   if (pathname === "/login") {
     return (
@@ -46,43 +45,72 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="fr" className={geist.variable}>
       <body>
-        <div className="flex h-screen bg-gray-50 font-sans">
-          <aside className={`${sidebarOpen ? "w-60" : "w-16"} bg-white border-r border-gray-200 flex flex-col transition-all duration-200`}>
-            <div className="flex items-center justify-between px-4 py-4 border-b border-gray-100">
-              {sidebarOpen && <span className="font-bold text-gray-800 text-sm">CEY Admin</span>}
-              <button onClick={() => setSidebarOpen(!sidebarOpen)} className="text-gray-400 hover:text-gray-600 ml-auto">
-                {sidebarOpen ? "◀" : "▶"}
-              </button>
+        <div className="layout-shell">
+          {/* ── Sidebar ── */}
+          <aside className="sidebar">
+            <div className="sidebar-header">
+              <img src="/icones/CEY.jpg" alt="Logo CEY" className="sidebar-logo w-12 h-12 rounded-full object-cover p-0" />
+              <span className="sidebar-title">CEY Admin</span>
             </div>
-            <nav className="flex-1 py-4 space-y-1 px-2">
+            <nav className="sidebar-nav">
               {nav.map((item) => (
                 <Link
                   key={item.href}
                   href={item.href}
-                  className={`flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-colors ${
-                    pathname === item.href
-                      ? "bg-blue-50 text-blue-700 font-medium"
-                      : "text-gray-600 hover:bg-gray-50"
-                  }`}
+                  className={`sidebar-link ${pathname === item.href ? "active" : ""}`}
                 >
-                  <span className="text-base">{item.icon}</span>
-                  {sidebarOpen && <span>{item.label}</span>}
+                  <span className="sidebar-link-icon flex items-center justify-center">
+                    <img src={item.icon} alt="" className="w-9 h-9 object-contain" />
+                  </span>
+                  <span>{item.label}</span>
                 </Link>
               ))}
             </nav>
-            <div className="p-3 border-t border-gray-100">
-              <button
-                onClick={handleLogout}
-                className="flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-red-500 hover:bg-red-50 w-full"
-              >
-                <span>🚪</span>
-                {sidebarOpen && <span>Déconnexion</span>}
+            <div className="sidebar-footer">
+              <button onClick={handleLogout} className="sidebar-logout">
+                <span className="sidebar-link-icon flex items-center justify-center">
+                  <img src="/icones/déconnexion.png" alt="" className="w-9 h-9 object-contain" />
+                </span>
+                <span>Déconnexion</span>
               </button>
             </div>
           </aside>
-          <main className="flex-1 overflow-auto">
-            <div className="p-8">{children}</div>
-          </main>
+
+          {/* ── Main Area ── */}
+          <div className="main-content">
+            {/* ── Top Bar ── */}
+            <header className="topbar">
+              <div className="topbar-search">
+                <span className="topbar-search-icon flex items-center justify-center">
+                  <img src="/icones/recherche.png" alt="" className="w-5 h-5 object-contain opacity-50" />
+                </span>
+                <input
+                  type="text"
+                  placeholder="Recherche..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                />
+              </div>
+              <div className="topbar-right">
+                <button className="topbar-notification" title="Notifications">
+                  <img src="/icones/notification.png" alt="Notifications" className="w-8 h-8 object-contain" />
+                </button>
+                <div className="topbar-user">
+                  <img src="/icones/utilisateur.png" alt="" className="w-8 h-8 object-contain" />
+                  <span className="topbar-user-name">User Name</span>
+                  <span className="topbar-user-chevron">▾</span>
+                </div>
+                <button className="topbar-settings" title="Paramètres">
+                  <img src="/icones/parametre.png" alt="Paramètres" className="w-8 h-8 object-contain" />
+                </button>
+              </div>
+            </header>
+
+            {/* ── Page Content ── */}
+            <div className="main-content-inner">
+              {children}
+            </div>
+          </div>
         </div>
       </body>
     </html>

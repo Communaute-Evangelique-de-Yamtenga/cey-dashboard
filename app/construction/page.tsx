@@ -77,55 +77,55 @@ export default function ConstructionPage() {
   }
 
   return (
-    <div className="space-y-8">
-      <h1 className="text-2xl font-bold text-gray-900">Construction</h1>
-      <div className="bg-white rounded-xl border border-gray-200 p-5">
+    <div className="space-y-8 animate-fade-in">
+      <h1 className="page-title">Construction</h1>
+      <div className="content-card">
         <div className="flex items-center justify-between mb-4">
           <div>
-            <h2 className="font-semibold text-gray-800">Image du nouveau temple</h2>
-            <p className="text-xs text-gray-400 mt-0.5">Affichée sur la page d'accueil — 1 seule image</p>
+            <h2 className="font-semibold text-[var(--text-primary)]">Image du nouveau temple</h2>
+            <p className="text-xs text-[var(--text-secondary)] mt-0.5">Affichée sur la page d'accueil — 1 seule image</p>
           </div>
           <input ref={templeRef} type="file" accept="image/*" onChange={handleTempleUpload} className="hidden" />
-          <button onClick={() => templeRef.current?.click()} disabled={uploading === "temple"} className="bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-blue-700 disabled:opacity-50">
+          <button onClick={() => templeRef.current?.click()} disabled={uploading === "temple"} className="bg-[var(--accent-purple)] text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-[#6d28d9] transition-colors disabled:opacity-50">
             {uploading === "temple" ? "Upload..." : templeImg ? "Remplacer" : "+ Ajouter"}
           </button>
         </div>
         {templeImg ? (
           <div className="relative group w-full max-w-md">
-            <img src={templeImg.url} alt="temple" className="w-full h-52 object-cover rounded-lg" />
-            <button onClick={handleTempleDelete} className="absolute top-2 right-2 bg-red-500 text-white rounded-full w-6 h-6 text-xs hidden group-hover:flex items-center justify-center">×</button>
+            <img src={templeImg.url} alt="temple" className="w-full h-52 object-cover rounded-lg border border-[var(--border-subtle)]" />
+            <button onClick={handleTempleDelete} className="absolute top-2 right-2 bg-[#f87171] hover:bg-[#ef4444] text-white rounded-full w-6 h-6 text-xs hidden group-hover:flex items-center justify-center transition-colors shadow-lg">×</button>
           </div>
         ) : (
-          <div className="w-full max-w-md h-52 rounded-lg bg-gray-50 border-2 border-dashed border-gray-200 flex items-center justify-center text-sm text-gray-400">Aucune image</div>
+          <div className="w-full max-w-md h-52 rounded-lg bg-[var(--bg-input)] border-2 border-dashed border-[var(--border-subtle)] flex items-center justify-center text-sm text-[var(--text-muted)]">Aucune image</div>
         )}
       </div>
 
-      <div className="bg-white rounded-xl border border-gray-200 p-5">
+      <div className="content-card">
         <div className="flex items-center justify-between mb-4">
           <div>
-            <h2 className="font-semibold text-gray-800">Photos du chantier</h2>
-            <p className="text-xs text-gray-400 mt-0.5">Affichées sur la page Projet — plusieurs photos possibles</p>
+            <h2 className="font-semibold text-[var(--text-primary)]">Photos du chantier</h2>
+            <p className="text-xs text-[var(--text-secondary)] mt-0.5">Affichées sur la page Projet — plusieurs photos possibles</p>
           </div>
           <input ref={chantierRef} type="file" accept="image/*" multiple onChange={handleChantierUpload} className="hidden" />
-          <button onClick={() => chantierRef.current?.click()} disabled={uploading === "chantier"} className="bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-blue-700 disabled:opacity-50">
+          <button onClick={() => chantierRef.current?.click()} disabled={uploading === "chantier"} className="bg-[var(--accent-purple)] text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-[#6d28d9] transition-colors disabled:opacity-50">
             {uploading === "chantier" ? "Upload..." : "+ Ajouter des photos"}
           </button>
         </div>
         {chantierPhotos.length === 0 ? (
-          <p className="text-sm text-gray-400">Aucune photo du chantier.</p>
+          <p className="text-sm text-[var(--text-muted)]">Aucune photo du chantier.</p>
         ) : (
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
             {chantierPhotos.map((p) => (
               <div key={p.id} className="group relative">
-                <img src={p.url} alt={p.caption} className="w-full h-28 object-cover rounded-lg" />
-                <button onClick={() => handleChantierDelete(p.id)} className="absolute top-1.5 right-1.5 bg-red-500 text-white rounded-full w-5 h-5 text-xs hidden group-hover:flex items-center justify-center">×</button>
+                <img src={p.url} alt={p.caption} className="w-full h-28 object-cover rounded-lg border border-[var(--border-subtle)]" />
+                <button onClick={() => handleChantierDelete(p.id)} className="absolute top-1.5 right-1.5 bg-[#f87171] hover:bg-[#ef4444] text-white rounded-full w-5 h-5 text-xs hidden group-hover:flex items-center justify-center transition-colors shadow-lg">×</button>
                 {editingCaption?.id === p.id ? (
                   <div className="mt-1 flex gap-1">
-                    <input value={editingCaption.caption} onChange={(e) => setEditingCaption({ id: p.id, caption: e.target.value })} className="flex-1 border border-gray-300 rounded px-2 py-1 text-xs focus:outline-none" />
-                    <button onClick={() => saveCaption(p.id, editingCaption.caption)} className="text-xs text-blue-600 font-medium">✓</button>
+                    <input value={editingCaption.caption} onChange={(e) => setEditingCaption({ id: p.id, caption: e.target.value })} className="flex-1 border border-[var(--border-subtle)] bg-[var(--bg-input)] text-[var(--text-primary)] rounded px-2 py-1 text-xs focus:outline-none focus:border-[var(--accent-purple)] transition-colors" />
+                    <button onClick={() => saveCaption(p.id, editingCaption.caption)} className="text-xs text-[#a78bfa] hover:text-[#c4b5fd] font-medium transition-colors">✓</button>
                   </div>
                 ) : (
-                  <p onClick={() => setEditingCaption({ id: p.id, caption: p.caption ?? "" })} className="mt-1 text-xs text-gray-400 truncate cursor-pointer hover:text-gray-600">{p.caption || "Ajouter une légende..."}</p>
+                  <p onClick={() => setEditingCaption({ id: p.id, caption: p.caption ?? "" })} className="mt-1 text-xs text-[var(--text-secondary)] truncate cursor-pointer hover:text-[var(--text-primary)] transition-colors">{p.caption || "Ajouter une légende..."}</p>
                 )}
               </div>
             ))}
