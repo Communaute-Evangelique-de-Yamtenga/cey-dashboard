@@ -31,7 +31,14 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   const [searchFocused, setSearchFocused] = useState(false);
   const [selectedIndex, setSelectedIndex] = useState(0);
   const [unreadCount, setUnreadCount] = useState(0);
+  const [userName, setUserName] = useState("Admin");
+  const [userEmail, setUserEmail] = useState("");
+  const [userMenuOpen, setUserMenuOpen] = useState(false);
+  const [showNameModal, setShowNameModal] = useState(false);
+  const [newNameInput, setNewNameInput] = useState("");
+  const [isSavingName, setIsSavingName] = useState(false);
   const searchRef = useRef<HTMLDivElement>(null);
+  const userMenuRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
   // Fetch unread messages
@@ -55,6 +62,57 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     const interval = setInterval(fetchUnread, 60000);
     return () => clearInterval(interval);
   }, [pathname]); // Refresh when navigating
+
+  // Fetch current user details
+  useEffect(() => {
+    async function fetchUser() {
+      const supabase = createClient();
+      const { data: { user } } = await supabase.auth.getUser();
+      if (user?.email) {
+        setUserEmail(user.email);
+        
+        if (user.user_metadata?.display_name) {
+          setUserName(user.user_metadata.display_name);
+        } else {
+          // Fallback if not set, and show modal
+          const namePart = user.email.split("@")[0];
+          setUserName(namePart.charAt(0).toUpperCase() + namePart.slice(1));
+          setShowNameModal(true);
+        }
+      }
+    }
+    fetchUser();
+  }, []);
+
+  async function handleSaveName() {
+    if (!newNameInput.trim()) return;
+    setIsSavingName(true);
+    try {
+      const supabase = createClient();
+      const { error } = await supabase.auth.updateUser({
+        data: { display_name: newNameInput.trim() }
+      });
+      if (error) throw error;
+      setUserName(newNameInput.trim());
+      setShowNameModal(false);
+    } catch (e) {
+      console.error("Error saving username:", e);
+      alert("Erreur lors de l'enregistrement du nom.");
+    } finally {
+      setIsSavingName(false);
+    }
+  }
+
+  // Close user menu on click outside
+  useEffect(() => {
+    function handleClickOutside(e: MouseEvent) {
+      if (userMenuRef.current && !userMenuRef.current.contains(e.target as Node)) {
+        setUserMenuOpen(false);
+      }
+    }
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
 
   // Filter nav items based on search query
   const filteredNav = searchQuery.trim()
@@ -244,10 +302,34 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                     )}
                   </div>
                 </button>
-                <div className="topbar-user">
-                  <img src="/icones/utilisateur.png" alt="" className="w-8 h-8 object-contain" />
-                  <span className="topbar-user-name">User Name</span>
-                  <span className="topbar-user-chevron">▾</span>
+                <div className="topbar-user-container relative" ref={userMenuRef}>
+                  <button 
+                    className="topbar-user flex items-center gap-2 cursor-pointer border-none bg-transparent"
+                    onClick={() => setUserMenuOpen(!userMenuOpen)}
+                  >
+                    <img src="/icones/utilisateur.png" alt="" className="w-8 h-8 object-contain" />
+                    <span className="topbar-user-name">{userName}</span>
+                    <span className="topbar-user-chevron transition-transform duration-200" style={{ transform: userMenuOpen ? 'rotate(180deg)' : 'rotate(0deg)' }}>▾</span>
+                  </button>
+
+                  {/* ── User Dropdown ── */}
+                  {userMenuOpen && (
+                    <div className="absolute right-0 top-full mt-2 w-56 bg-[var(--bg-surface)] border border-[var(--border-medium)] rounded-xl shadow-xl overflow-hidden z-50 animate-fade-in backdrop-blur-xl">
+                      <div className="p-4 border-b border-[var(--border-subtle)] bg-[var(--bg-card)]">
+                        <p className="text-sm font-semibold text-[var(--text-primary)]">{userName}</p>
+                        <p className="text-xs text-[var(--text-muted)] truncate mt-0.5">{userEmail || "admin@cey.com"}</p>
+                      </div>
+                      <div className="p-2">
+                        <button 
+                          onClick={handleLogout} 
+                          className="w-full flex items-center gap-3 px-3 py-2.5 text-sm text-red-500 hover:bg-red-500/10 rounded-lg transition-colors cursor-pointer border-none bg-transparent text-left font-medium"
+                        >
+                          <img src="/icones/déconnexion.png" alt="" className="w-5 h-5 object-contain" />
+                          <span>Se déconnecter</span>
+                        </button>
+                      </div>
+                    </div>
+                  )}
                 </div>
                 <button className="topbar-settings" title="Paramètres">
                   <img src="/icones/parametre.png" alt="Paramètres" className="w-8 h-8 object-contain" />
@@ -261,6 +343,39 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             </div>
           </div>
         </div>
+
+        {/* ── Initial Username Modal ── */}
+        {showNameModal && (
+          <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-md">
+            <div className="bg-[var(--bg-surface)] p-8 rounded-2xl shadow-2xl max-w-sm w-full border border-[var(--border-medium)]">
+              <h3 className="text-xl font-bold text-[var(--text-primary)] mb-2">Bienvenue !</h3>
+              <p className="text-sm text-[var(--text-muted)] mb-6">
+                Veuillez choisir un nom d&apos;utilisateur qui sera affiché sur votre profil d&apos;administration.
+              </p>
+              <div className="mb-6">
+                <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-2 uppercase tracking-wider">
+                  Nom d&apos;utilisateur
+                </label>
+                <input
+                  type="text"
+                  value={newNameInput}
+                  onChange={(e) => setNewNameInput(e.target.value)}
+                  placeholder="Ex: Pasteur Jean..."
+                  className="w-full px-4 py-3 rounded-xl bg-[var(--bg-input)] border border-[var(--border-subtle)] text-[var(--text-primary)] focus:outline-none focus:border-[var(--accent-purple)] transition-colors"
+                  autoFocus
+                  onKeyDown={(e) => e.key === 'Enter' && handleSaveName()}
+                />
+              </div>
+              <button
+                onClick={handleSaveName}
+                disabled={isSavingName || !newNameInput.trim()}
+                className="w-full bg-[var(--accent-purple)] hover:bg-[var(--accent-purple-light)] text-white font-semibold py-3 rounded-xl transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                {isSavingName ? "Enregistrement..." : "Enregistrer et continuer"}
+              </button>
+            </div>
+          </div>
+        )}
       </body>
     </html>
   );
