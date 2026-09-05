@@ -76,10 +76,10 @@ function SparklineMixed() {
 /* ── Dashboard Page ── */
 export default async function DashboardPage() {
   const supabase = await createClient();
-  const [{ count: annonces }, { count: evenements }, { count: messages }] = await Promise.all([
+  const [{ count: annonces }, { count: evenements }, { count: unreadMessages }] = await Promise.all([
     supabase.from("annonces").select("*", { count: "exact", head: true }),
     supabase.from("evenements").select("*", { count: "exact", head: true }),
-    supabase.from("messages").select("*", { count: "exact", head: true }),
+    supabase.from("messages_contact").select("*", { count: "exact", head: true }).eq("lu", false),
   ]);
 
   const stats = [
@@ -102,8 +102,8 @@ export default async function DashboardPage() {
       animDelay: "animate-fade-in-delay-1",
     },
     {
-      label: "Messages reçus",
-      value: messages ?? 0,
+      label: "Messages non lus",
+      value: unreadMessages ?? 0,
       icon: "/icones/message.png",
       iconColor: "blue" as const,
       href: "/messages",

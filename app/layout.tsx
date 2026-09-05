@@ -3,6 +3,7 @@ import { useState, useRef, useEffect, useCallback } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { adminFetch } from "@/lib/api";
 import { Geist } from "next/font/google";
 import "./globals.css";
 
@@ -29,8 +30,31 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   const [searchQuery, setSearchQuery] = useState("");
   const [searchFocused, setSearchFocused] = useState(false);
   const [selectedIndex, setSelectedIndex] = useState(0);
+  const [unreadCount, setUnreadCount] = useState(0);
   const searchRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+
+  // Fetch unread messages
+  useEffect(() => {
+    async function fetchUnread() {
+      try {
+        const res = await adminFetch("/api/admin/messages-contact");
+        if (res.ok) {
+          const data = await res.json();
+          if (Array.isArray(data)) {
+            const unread = data.filter((m: any) => !m.lu).length;
+            setUnreadCount(unread);
+          }
+        }
+      } catch (e) {
+        console.error("Failed to fetch unread messages", e);
+      }
+    }
+    fetchUnread();
+    
+    const interval = setInterval(fetchUnread, 60000);
+    return () => clearInterval(interval);
+  }, [pathname]); // Refresh when navigating
 
   // Filter nav items based on search query
   const filteredNav = searchQuery.trim()
@@ -210,8 +234,15 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               </div>
 
               <div className="topbar-right">
-                <button className="topbar-notification" title="Notifications">
-                  <img src="/icones/notification.png" alt="Notifications" className="w-8 h-8 object-contain" />
+                <button className="topbar-notification" title="Notifications" onClick={() => router.push("/messages")}>
+                  <div className="relative inline-flex">
+                    <img src="/icones/notification.png" alt="Notifications" className="w-8 h-8 object-contain" />
+                    {unreadCount > 0 && (
+                      <span className="absolute -top-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full bg-red-500 text-[10px] font-bold text-white shadow-sm ring-2 ring-[var(--bg-surface)]">
+                        {unreadCount > 99 ? '99+' : unreadCount}
+                      </span>
+                    )}
+                  </div>
                 </button>
                 <div className="topbar-user">
                   <img src="/icones/utilisateur.png" alt="" className="w-8 h-8 object-contain" />
