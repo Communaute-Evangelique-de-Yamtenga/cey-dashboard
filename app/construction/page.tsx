@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState, useRef } from "react";
+import Image from "next/image";
 import { adminFetch } from "@/lib/api";
 import { useAccess } from "@/lib/access";
 
@@ -100,7 +101,7 @@ export default function ConstructionPage() {
         </div>
         {templeImg ? (
           <div className="relative group w-full max-w-md">
-            <img src={templeImg.url} alt="temple" className="w-full h-52 object-cover rounded-lg border border-[var(--border-subtle)]" />
+            <Image src={templeImg.url} alt="temple" width={640} height={208} className="w-full h-52 object-cover rounded-lg border border-[var(--border-subtle)]" />
             {canDeleteContent && <button onClick={handleTempleDelete} className="absolute top-2 right-2 bg-[#f87171] hover:bg-[#ef4444] text-white rounded-full w-6 h-6 text-xs hidden group-hover:flex items-center justify-center transition-colors shadow-lg">×</button>}
           </div>
         ) : (
@@ -129,7 +130,7 @@ export default function ConstructionPage() {
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
             {chantierPhotos.map((p) => (
               <div key={p.id} className="group relative">
-                <img src={p.url} alt={p.caption} className="w-full h-28 object-cover rounded-lg border border-[var(--border-subtle)]" />
+                <Image src={p.url} alt={p.caption} width={320} height={112} className="w-full h-28 object-cover rounded-lg border border-[var(--border-subtle)]" />
                 {canDeleteContent && <button onClick={() => handleChantierDelete(p.id)} className="absolute top-1.5 right-1.5 bg-[#f87171] hover:bg-[#ef4444] text-white rounded-full w-5 h-5 text-xs hidden group-hover:flex items-center justify-center transition-colors shadow-lg">×</button>}
                 {canWrite && editingCaption?.id === p.id ? (
                   <div className="mt-1 flex gap-1">

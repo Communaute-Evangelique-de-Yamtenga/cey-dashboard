@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState, useRef } from "react";
+import Image from "next/image";
 import { adminFetch } from "@/lib/api";
 import { useAccess } from "@/lib/access";
 
@@ -87,7 +88,7 @@ export default function HeroImagePage() {
         {heroImage ? (
           <div className="space-y-3">
             <div className="relative group w-full max-w-lg">
-              <img src={heroImage.url} alt={heroImage.caption || "Image à la une"} className="w-full h-60 object-cover rounded-lg border border-[var(--border-subtle)]" />
+              <Image src={heroImage.url} alt={heroImage.caption || "Image à la une"} width={960} height={240} className="w-full h-60 object-cover rounded-lg border border-[var(--border-subtle)]" />
               {canDeleteContent && (
               <button
                 onClick={handleDelete}

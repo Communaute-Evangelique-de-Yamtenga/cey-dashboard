@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState, useRef } from "react";
+import Image from "next/image";
 import { adminFetch } from "@/lib/api";
 import { useAccess } from "@/lib/access";
 
@@ -75,7 +76,7 @@ export default function PasteursPage() {
           <div className="flex items-center gap-3">
             <input ref={fileRef} type="file" accept="image/*" onChange={handleUpload} className="hidden" />
             <button type="button" onClick={() => fileRef.current?.click()} className="border border-[var(--border-subtle)] text-[var(--text-primary)] rounded-lg px-3 py-2 text-sm hover:bg-[var(--bg-surface-hover)] transition-colors">{uploading ? "Upload..." : "Photo"}</button>
-            {form.photo && <img src={form.photo} alt="" className="w-10 h-10 rounded-full object-cover border border-[var(--border-subtle)]" />}
+            {form.photo && <Image src={form.photo} alt="" width={40} height={40} className="w-10 h-10 rounded-full object-cover border border-[var(--border-subtle)]" />}
           </div>
           <div className="flex gap-2 col-span-2">
             <button type="submit" disabled={loading || uploading} className="bg-[var(--accent-purple)] text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-[var(--accent-hover)] transition-colors disabled:opacity-50">{editing ? "Mettre à jour" : "Ajouter"}</button>
@@ -86,7 +87,7 @@ export default function PasteursPage() {
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
         {items.map((p) => (
           <div key={p.id} className="content-card !p-4 flex gap-3 hover:bg-[var(--bg-surface-hover)] transition-colors">
-            {p.photo ? <img src={p.photo} alt={p.name} className="w-12 h-12 rounded-full object-cover shrink-0 border border-[var(--border-subtle)]" /> : <div className="w-12 h-12 rounded-full bg-[var(--bg-input)] flex items-center justify-center text-[var(--text-muted)] shrink-0 border border-[var(--border-subtle)]">👤</div>}
+            {p.photo ? <Image src={p.photo} alt={p.name} width={48} height={48} className="w-12 h-12 rounded-full object-cover shrink-0 border border-[var(--border-subtle)]" /> : <div className="w-12 h-12 rounded-full bg-[var(--bg-input)] flex items-center justify-center text-[var(--text-muted)] shrink-0 border border-[var(--border-subtle)]">👤</div>}
             <div className="flex-1 min-w-0">
               <p className="text-sm font-medium text-[var(--text-primary)] truncate">{p.name}</p>
               <p className="text-xs text-[var(--text-secondary)]">{p.role}</p>

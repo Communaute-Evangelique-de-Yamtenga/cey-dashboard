@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState, useRef } from "react";
+import Image from "next/image";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import { adminFetch } from "@/lib/api";
@@ -217,7 +218,7 @@ export default function StructureDetailPage() {
           )}
         </div>
         {structure.photo_principale ? (
-          <img src={structure.photo_principale} alt="principale" className="w-full max-w-lg h-52 object-cover rounded-lg border border-[var(--border-subtle)]" />
+          <Image src={structure.photo_principale} alt="principale" width={640} height={208} className="w-full max-w-lg h-52 object-cover rounded-lg border border-[var(--border-subtle)]" />
         ) : (
           <div className="w-full max-w-lg h-52 rounded-lg bg-[var(--bg-input)] border-2 border-dashed border-[var(--border-subtle)] flex items-center justify-center text-sm text-[var(--text-muted)]">Aucune photo</div>
         )}
@@ -237,7 +238,7 @@ export default function StructureDetailPage() {
           <div className="flex items-center gap-2">
             <input ref={activitePhotoRef} type="file" accept="image/*" onChange={handleUploadActivitePhoto} className="hidden" />
             <button type="button" onClick={() => activitePhotoRef.current?.click()} className="border border-[var(--border-subtle)] text-[var(--text-primary)] rounded-lg px-3 py-2 text-sm hover:bg-[var(--bg-surface-hover)] transition-colors">{uploading === "activite_photo" ? "Upload..." : "Photo"}</button>
-            {activiteForm.photo && <img src={activiteForm.photo} alt="" className="w-10 h-10 rounded object-cover border border-[var(--border-subtle)]" />}
+            {activiteForm.photo && <Image src={activiteForm.photo} alt="" width={40} height={40} className="w-10 h-10 rounded object-cover border border-[var(--border-subtle)]" />}
           </div>
           <div className="flex gap-2 col-span-2 mt-2">
             <button type="submit" disabled={saving} className="bg-[var(--accent-purple)] text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-[var(--accent-hover)] transition-colors disabled:opacity-50">{editingActivite ? "Mettre à jour" : "Ajouter"}</button>
@@ -253,7 +254,7 @@ export default function StructureDetailPage() {
                 {upcoming.map((a) => (
                   <div key={a.id} className="flex items-center justify-between p-3 hover:bg-[var(--bg-surface-hover)] transition-colors">
                     <div className="flex items-center gap-3">
-                      {a.photo && <img src={a.photo} alt="" className="w-10 h-10 rounded object-cover border border-[var(--border-subtle)]" />}
+                      {a.photo && <Image src={a.photo} alt="" width={40} height={40} className="w-10 h-10 rounded object-cover border border-[var(--border-subtle)]" />}
                       <div>
                         <p className="text-sm font-medium text-[var(--text-primary)]">{a.title}</p>
                         <p className="text-xs text-[var(--text-secondary)]">{a.date}</p>
@@ -276,7 +277,7 @@ export default function StructureDetailPage() {
                 {past.map((a) => (
                   <div key={a.id} className="flex items-center justify-between p-3 hover:bg-[var(--bg-surface-hover)] transition-colors">
                     <div className="flex items-center gap-3">
-                      {a.photo && <img src={a.photo} alt="" className="w-10 h-10 rounded object-cover border border-[var(--border-subtle)]" />}
+                      {a.photo && <Image src={a.photo} alt="" width={40} height={40} className="w-10 h-10 rounded object-cover border border-[var(--border-subtle)]" />}
                       <div>
                         <p className="text-sm font-medium text-[var(--text-primary)]">{a.title}</p>
                         <p className="text-xs text-[var(--text-secondary)]">{a.date}</p>
@@ -313,7 +314,7 @@ export default function StructureDetailPage() {
           </>
           )}
         </div>
-        {structure.photo_bureau && <img src={structure.photo_bureau} alt="bureau" className="w-full max-w-lg h-44 object-cover rounded-lg border border-[var(--border-subtle)] mb-6" />}
+        {structure.photo_bureau && <Image src={structure.photo_bureau} alt="bureau" width={640} height={176} className="w-full max-w-lg h-44 object-cover rounded-lg border border-[var(--border-subtle)] mb-6" />}
 
         {/* Membres du bureau */}
         {canWrite && <form onSubmit={handleSubmitBureau} className="grid grid-cols-2 gap-3 mb-6">
@@ -323,7 +324,7 @@ export default function StructureDetailPage() {
           <div className="flex items-center gap-2">
             <input ref={bureauPhotoRef} type="file" accept="image/*" onChange={handleUploadBureauPhoto} className="hidden" />
             <button type="button" onClick={() => bureauPhotoRef.current?.click()} className="border border-[var(--border-subtle)] text-[var(--text-primary)] rounded-lg px-3 py-2 text-sm hover:bg-[var(--bg-surface-hover)] transition-colors">{uploading === "bureau_photo" ? "Upload..." : "Photo"}</button>
-            {bureauForm.photo && <img src={bureauForm.photo} alt="" className="w-10 h-10 rounded-full object-cover border border-[var(--border-subtle)]" />}
+            {bureauForm.photo && <Image src={bureauForm.photo} alt="" width={40} height={40} className="w-10 h-10 rounded-full object-cover border border-[var(--border-subtle)]" />}
           </div>
           <div className="flex gap-2">
             <button type="submit" disabled={saving} className="bg-[var(--accent-purple)] text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-[var(--accent-hover)] transition-colors disabled:opacity-50">{editingBureau ? "Mettre à jour" : "Ajouter"}</button>
@@ -336,7 +337,7 @@ export default function StructureDetailPage() {
           {bureau.map((m) => (
             <div key={m.id} className="flex items-center justify-between p-3 hover:bg-[var(--bg-surface-hover)] transition-colors">
               <div className="flex items-center gap-3">
-                {m.photo ? <img src={m.photo} alt={m.nom} className="w-10 h-10 rounded-full object-cover border border-[var(--border-subtle)]" /> : <div className="w-10 h-10 rounded-full bg-[var(--bg-input)] border border-[var(--border-subtle)] flex items-center justify-center text-[var(--text-muted)] text-xs">👤</div>}
+                {m.photo ? <Image src={m.photo} alt={m.nom} width={40} height={40} className="w-10 h-10 rounded-full object-cover border border-[var(--border-subtle)]" /> : <div className="w-10 h-10 rounded-full bg-[var(--bg-input)] border border-[var(--border-subtle)] flex items-center justify-center text-[var(--text-muted)] text-xs">👤</div>}
                 <div>
                   <p className="text-[11px] font-bold uppercase tracking-wide text-[var(--accent-orange)]">{m.role}</p>
                   <p className="text-sm font-medium text-[var(--text-primary)]">{m.nom || "Nom à compléter"}</p>
@@ -370,7 +371,7 @@ export default function StructureDetailPage() {
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 mt-2">
             {galerie.map((p) => (
               <div key={p.id} className="group relative">
-                <img src={p.url} alt="" className="w-full h-28 object-cover rounded-lg border border-[var(--border-subtle)]" />
+                <Image src={p.url} alt="" width={320} height={112} className="w-full h-28 object-cover rounded-lg border border-[var(--border-subtle)]" />
                 {canDeleteContent && <button onClick={() => handleDeleteGalerie(p.id)} className="absolute top-1.5 right-1.5 bg-[#f87171] hover:bg-[#ef4444] text-white rounded-full w-5 h-5 text-xs hidden group-hover:flex items-center justify-center transition-colors shadow-lg">×</button>}
               </div>
             ))}
