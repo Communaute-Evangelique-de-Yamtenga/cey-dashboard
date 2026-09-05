@@ -74,7 +74,7 @@ export default function PasteursPage() {
             {form.photo && <img src={form.photo} alt="" className="w-10 h-10 rounded-full object-cover border border-[var(--border-subtle)]" />}
           </div>
           <div className="flex gap-2 col-span-2">
-            <button type="submit" disabled={loading || uploading} className="bg-[var(--accent-purple)] text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-[#6d28d9] transition-colors disabled:opacity-50">{editing ? "Mettre à jour" : "Ajouter"}</button>
+            <button type="submit" disabled={loading || uploading} className="bg-[var(--accent-purple)] text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-[var(--accent-hover)] transition-colors disabled:opacity-50">{editing ? "Mettre à jour" : "Ajouter"}</button>
             {editing && <button type="button" onClick={() => { setEditing(null); setForm(empty); }} className="px-4 py-2 rounded-lg text-sm border border-[var(--border-subtle)] text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] transition-colors">Annuler</button>}
           </div>
         </form>
@@ -87,7 +87,7 @@ export default function PasteursPage() {
               <p className="text-sm font-medium text-[var(--text-primary)] truncate">{p.name}</p>
               <p className="text-xs text-[var(--text-secondary)]">{p.role}</p>
               <div className="flex gap-2 mt-2">
-                <button onClick={() => startEdit(p)} className="text-xs text-[#a78bfa] hover:text-[#c4b5fd] transition-colors">Modifier</button>
+                <button onClick={() => startEdit(p)} className="text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors">Modifier</button>
                 <button onClick={() => handleDelete(p.id)} className="text-xs text-[#f87171] hover:text-[#fca5a5] transition-colors">Supprimer</button>
               </div>
             </div>

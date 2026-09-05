@@ -58,7 +58,7 @@ export default function StructuresPage() {
         {structures.map((s) => (
           <Link key={s.slug} href={`/structures/${s.slug}`} className="block content-card !p-5 hover:-translate-y-1 transition-all">
             <div className="flex items-center gap-3 mb-2">
-              <span className="text-xl font-extrabold text-[var(--accent-purple-light)] drop-shadow-[0_0_10px_rgba(167,139,250,0.3)]">{s.id_sigle}</span>
+              <span className="text-xl font-extrabold text-[var(--text-primary)]">{s.id_sigle}</span>
               <span className="text-sm text-[var(--text-secondary)]">{s.full_name}</span>
             </div>
             <div className="flex flex-wrap gap-2">

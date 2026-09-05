@@ -86,7 +86,7 @@ export default function ConstructionPage() {
             <p className="text-xs text-[var(--text-secondary)] mt-0.5">Affichée sur la page d'accueil — 1 seule image</p>
           </div>
           <input ref={templeRef} type="file" accept="image/*" onChange={handleTempleUpload} className="hidden" />
-          <button onClick={() => templeRef.current?.click()} disabled={uploading === "temple"} className="bg-[var(--accent-purple)] text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-[#6d28d9] transition-colors disabled:opacity-50">
+          <button onClick={() => templeRef.current?.click()} disabled={uploading === "temple"} className="bg-[var(--accent-purple)] text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-[var(--accent-hover)] transition-colors disabled:opacity-50">
             {uploading === "temple" ? "Upload..." : templeImg ? "Remplacer" : "+ Ajouter"}
           </button>
         </div>
@@ -107,7 +107,7 @@ export default function ConstructionPage() {
             <p className="text-xs text-[var(--text-secondary)] mt-0.5">Affichées sur la page Projet — plusieurs photos possibles</p>
           </div>
           <input ref={chantierRef} type="file" accept="image/*" multiple onChange={handleChantierUpload} className="hidden" />
-          <button onClick={() => chantierRef.current?.click()} disabled={uploading === "chantier"} className="bg-[var(--accent-purple)] text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-[#6d28d9] transition-colors disabled:opacity-50">
+          <button onClick={() => chantierRef.current?.click()} disabled={uploading === "chantier"} className="bg-[var(--accent-purple)] text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-[var(--accent-hover)] transition-colors disabled:opacity-50">
             {uploading === "chantier" ? "Upload..." : "+ Ajouter des photos"}
           </button>
         </div>
@@ -122,7 +122,7 @@ export default function ConstructionPage() {
                 {editingCaption?.id === p.id ? (
                   <div className="mt-1 flex gap-1">
                     <input value={editingCaption.caption} onChange={(e) => setEditingCaption({ id: p.id, caption: e.target.value })} className="flex-1 border border-[var(--border-subtle)] bg-[var(--bg-input)] text-[var(--text-primary)] rounded px-2 py-1 text-xs focus:outline-none focus:border-[var(--accent-purple)] transition-colors" />
-                    <button onClick={() => saveCaption(p.id, editingCaption.caption)} className="text-xs text-[#a78bfa] hover:text-[#c4b5fd] font-medium transition-colors">✓</button>
+                    <button onClick={() => saveCaption(p.id, editingCaption.caption)} className="text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] font-medium transition-colors">✓</button>
                   </div>
                 ) : (
                   <p onClick={() => setEditingCaption({ id: p.id, caption: p.caption ?? "" })} className="mt-1 text-xs text-[var(--text-secondary)] truncate cursor-pointer hover:text-[var(--text-primary)] transition-colors">{p.caption || "Ajouter une légende..."}</p>

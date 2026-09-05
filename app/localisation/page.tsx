@@ -81,7 +81,7 @@ export default function LocalisationPage() {
             </div>
           )}
           <div className="flex gap-2 col-span-2">
-            <button type="submit" disabled={loading} className="bg-[var(--accent-purple)] text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-[#6d28d9] transition-colors disabled:opacity-50">{editing ? "Mettre à jour" : "Ajouter"}</button>
+            <button type="submit" disabled={loading} className="bg-[var(--accent-purple)] text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-[var(--accent-hover)] transition-colors disabled:opacity-50">{editing ? "Mettre à jour" : "Ajouter"}</button>
             {editing && <button type="button" onClick={() => { setEditing(null); setForm(empty); }} className="px-4 py-2 rounded-lg text-sm border border-[var(--border-subtle)] text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] transition-colors">Annuler</button>}
           </div>
         </form>
@@ -96,7 +96,7 @@ export default function LocalisationPage() {
               {principal.adresse && <p className="text-xs text-[var(--text-secondary)]">{principal.adresse}</p>}
             </div>
             <div className="flex gap-2">
-              <button onClick={() => startEdit(principal)} className="text-xs text-[#a78bfa] hover:text-[#c4b5fd] transition-colors">Modifier</button>
+              <button onClick={() => startEdit(principal)} className="text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors">Modifier</button>
               <button onClick={() => handleDelete(principal.id)} className="text-xs text-[#f87171] hover:text-[#fca5a5] transition-colors">Supprimer</button>
             </div>
           </div>
@@ -117,7 +117,7 @@ export default function LocalisationPage() {
                     {a.adresse && <p className="text-xs text-[var(--text-secondary)]">{a.adresse}</p>}
                   </div>
                   <div className="flex gap-2">
-                    <button onClick={() => startEdit(a)} className="text-xs text-[#a78bfa] hover:text-[#c4b5fd] transition-colors">Modifier</button>
+                    <button onClick={() => startEdit(a)} className="text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors">Modifier</button>
                     <button onClick={() => handleDelete(a.id)} className="text-xs text-[#f87171] hover:text-[#fca5a5] transition-colors">Supprimer</button>
                   </div>
                 </div>

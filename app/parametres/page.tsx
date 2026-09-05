@@ -245,7 +245,7 @@ export default function ParametresPage() {
       {/* ── APPARENCE ── */}
       <section className="settings-section">
         <div className="settings-section-header">
-          <span className="text-lg">🎨</span>
+          <img src="/icones/apparence.png" alt="" className="w-6 h-6 object-contain" />
           <h2>Apparence</h2>
         </div>
         <div className="settings-section-body">
@@ -321,7 +321,7 @@ export default function ParametresPage() {
       {/* ── LANGUE ── */}
       <section className="settings-section">
         <div className="settings-section-header">
-          <span className="text-lg">🌐</span>
+          <img src="/icones/langue.png" alt="" className="w-6 h-6 object-contain" />
           <h2>Langue</h2>
         </div>
         <div className="settings-section-body">

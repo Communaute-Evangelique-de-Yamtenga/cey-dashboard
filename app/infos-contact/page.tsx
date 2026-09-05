@@ -58,7 +58,7 @@ export default function InfosContactPage() {
             <label className="block text-xs text-[var(--text-secondary)] mb-1">Lien TikTok</label>
             <input value={form.tiktok} onChange={(e) => setForm({ ...form, tiktok: e.target.value })} placeholder="https://www.tiktok.com/..." className="w-full bg-[var(--bg-input)] border border-[var(--border-subtle)] text-[var(--text-primary)] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[var(--accent-purple)] transition-colors" />
           </div>
-          <button type="submit" disabled={saving} className="bg-[var(--accent-purple)] text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-[#6d28d9] transition-colors disabled:opacity-50">
+          <button type="submit" disabled={saving} className="bg-[var(--accent-purple)] text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-[var(--accent-hover)] transition-colors disabled:opacity-50">
             {saving ? "Sauvegarde..." : saved ? "Sauvegardé ✓" : "Sauvegarder"}
           </button>
         </form>

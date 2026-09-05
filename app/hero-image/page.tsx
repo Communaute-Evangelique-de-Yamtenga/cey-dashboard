@@ -70,7 +70,7 @@ export default function HeroImagePage() {
           <button
             onClick={() => fileRef.current?.click()}
             disabled={uploading}
-            className="bg-[var(--accent-purple)] text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-[#6d28d9] transition-colors disabled:opacity-50"
+            className="bg-[var(--accent-purple)] text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-[var(--accent-hover)] transition-colors disabled:opacity-50"
           >
             {uploading ? "Upload..." : heroImage ? "Remplacer" : "+ Ajouter"}
           </button>
@@ -92,7 +92,7 @@ export default function HeroImagePage() {
                 placeholder="Légende (ex: 31 Jours de prière)"
                 className="flex-1 bg-[var(--bg-input)] border border-[var(--border-subtle)] text-[var(--text-primary)] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[var(--accent-purple)] transition-colors"
               />
-              <button onClick={handleCaptionSave} className="bg-[var(--bg-surface-hover)] border border-[var(--border-subtle)] text-[var(--text-primary)] px-4 py-2 rounded-lg text-sm font-medium hover:bg-[var(--accent-purple)] hover:text-white hover:border-transparent transition-all shadow-[0_0_15px_rgba(124,58,237,0)] hover:shadow-[0_0_15px_rgba(124,58,237,0.3)]">
+              <button onClick={handleCaptionSave} className="bg-[var(--bg-surface-hover)] border border-[var(--border-subtle)] text-[var(--text-primary)] px-4 py-2 rounded-lg text-sm font-medium hover:bg-[var(--accent-purple)] hover:text-[#111] hover:border-transparent transition-all">
                 Sauvegarder
               </button>
             </div>

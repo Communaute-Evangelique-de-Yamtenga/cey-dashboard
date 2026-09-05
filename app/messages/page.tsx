@@ -79,7 +79,7 @@ export default function MessagesPage() {
             >
               <div className="flex items-center justify-between">
                 <p className={`text-sm ${m.lu ? "text-[var(--text-secondary)]" : "font-bold text-[var(--text-primary)]"}`}>{m.nom}</p>
-                {!m.lu && <span className="w-2 h-2 rounded-full bg-[var(--accent-purple)] shrink-0 shadow-[0_0_8px_rgba(124,58,237,0.6)]" />}
+                {!m.lu && <span className="w-2 h-2 rounded-full bg-[var(--accent-purple)] shrink-0" />}
               </div>
               <p className="text-xs text-[var(--text-secondary)] mt-0.5">{m.contact}</p>
               <p className="text-xs text-[var(--text-muted)] mt-1 truncate">{m.message}</p>
@@ -116,7 +116,7 @@ export default function MessagesPage() {
               <div className="flex gap-2">
                 <button
                   onClick={() => handleMarkLu(selected.id, !selected.lu)}
-                  className="text-xs text-[#a78bfa] hover:text-[#c4b5fd] transition-colors"
+                  className="text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors"
                 >
                   {selected.lu ? "Marquer non lu" : "Marquer lu"}
                 </button>
@@ -137,7 +137,7 @@ export default function MessagesPage() {
                   onClick={() => {
                     window.location.href = `mailto:${selected.contact}`;
                   }}
-                  className="bg-[var(--accent-purple)] text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-[#6d28d9] transition-colors"
+                  className="bg-[var(--accent-purple)] text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-[var(--accent-hover)] transition-colors"
                 >
                   Répondre par email
                 </button>

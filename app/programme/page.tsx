@@ -58,7 +58,7 @@ export default function ProgrammePage() {
             <p className="text-xs text-[var(--text-secondary)] mt-1">Définit la position d'affichage sur le site (1 = en premier)</p>
           </div>
           <div className="flex gap-2 col-span-2">
-            <button type="submit" disabled={loading} className="bg-[var(--accent-purple)] text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-[#6d28d9] transition-colors disabled:opacity-50">{editing ? "Mettre à jour" : "Ajouter"}</button>
+            <button type="submit" disabled={loading} className="bg-[var(--accent-purple)] text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-[var(--accent-hover)] transition-colors disabled:opacity-50">{editing ? "Mettre à jour" : "Ajouter"}</button>
             {editing && <button type="button" onClick={() => { setEditing(null); setForm(empty); }} className="px-4 py-2 rounded-lg text-sm border border-[var(--border-subtle)] text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] transition-colors">Annuler</button>}
           </div>
         </form>
@@ -73,7 +73,7 @@ export default function ProgrammePage() {
               <p className="text-xs text-[var(--text-secondary)]">{item.hours}</p>
             </div>
             <div className="flex gap-2">
-              <button onClick={() => startEdit(item)} className="text-xs text-[#a78bfa] hover:text-[#c4b5fd] transition-colors">Modifier</button>
+              <button onClick={() => startEdit(item)} className="text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors">Modifier</button>
               <button onClick={() => handleDelete(item.id)} className="text-xs text-[#f87171] hover:text-[#fca5a5] transition-colors">Supprimer</button>
             </div>
           </div>

@@ -6,13 +6,13 @@ function SparklinePurple() {
     <svg className="stat-card-sparkline" viewBox="0 0 100 40" fill="none" preserveAspectRatio="none">
       <defs>
         <linearGradient id="sparkPurple" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#a78bfa" stopOpacity="0.3" />
-          <stop offset="100%" stopColor="#a78bfa" stopOpacity="0" />
+          <stop offset="0%" stopColor="currentColor" stopOpacity="0.18" />
+          <stop offset="100%" stopColor="currentColor" stopOpacity="0" />
         </linearGradient>
       </defs>
       <path
         d="M0 32 Q10 28, 15 25 T30 22 T45 18 T55 20 T65 15 T75 12 T85 14 T100 8"
-        stroke="#a78bfa"
+        stroke="currentColor"
         strokeWidth="2"
         strokeLinecap="round"
         fill="none"
@@ -30,13 +30,13 @@ function SparklineOrange() {
     <svg className="stat-card-sparkline" viewBox="0 0 100 40" fill="none" preserveAspectRatio="none">
       <defs>
         <linearGradient id="sparkOrange" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#fdba74" stopOpacity="0.3" />
-          <stop offset="100%" stopColor="#fdba74" stopOpacity="0" />
+          <stop offset="0%" stopColor="currentColor" stopOpacity="0.18" />
+          <stop offset="100%" stopColor="currentColor" stopOpacity="0" />
         </linearGradient>
       </defs>
       <path
         d="M0 30 Q12 32, 20 26 T35 20 T50 24 T60 16 T72 18 T85 10 T100 12"
-        stroke="#fdba74"
+        stroke="currentColor"
         strokeWidth="2"
         strokeLinecap="round"
         fill="none"
@@ -54,13 +54,13 @@ function SparklineMixed() {
     <svg className="stat-card-sparkline" viewBox="0 0 100 40" fill="none" preserveAspectRatio="none">
       <defs>
         <linearGradient id="sparkMixed" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#c4b5fd" stopOpacity="0.25" />
-          <stop offset="100%" stopColor="#c4b5fd" stopOpacity="0" />
+          <stop offset="0%" stopColor="currentColor" stopOpacity="0.18" />
+          <stop offset="100%" stopColor="currentColor" stopOpacity="0" />
         </linearGradient>
       </defs>
       <path
         d="M0 28 Q8 26, 18 30 T32 22 T48 20 T58 24 T70 16 T82 18 T100 10"
-        stroke="#c4b5fd"
+        stroke="currentColor"
         strokeWidth="2"
         strokeLinecap="round"
         fill="none"
@@ -118,71 +118,63 @@ export default async function DashboardPage() {
       label: "Image à la une",
       description: "Gérer la bannière principale du site",
       icon: "/icones/image_a_la_une.png",
-      gradient: "from-emerald-500/20 to-teal-500/10",
-      border: "hover:border-emerald-500/30",
-      glow: "group-hover:shadow-[0_0_30px_rgba(16,185,129,0.15)]",
+      gradient: "from-white/5 to-transparent",
+      border: "hover:border-[var(--border-medium)]",
+      glow: "hover:shadow-[0_8px_24px_rgba(0,0,0,0.35)]",
     },
     {
       href: "/annonces",
       label: "Nouvelle annonce",
       description: "Publier une annonce pour la communauté",
       icon: "/icones/annonces.png",
-      gradient: "from-orange-500/20 to-amber-500/10",
-      border: "hover:border-orange-500/30",
-      glow: "group-hover:shadow-[0_0_30px_rgba(249,115,22,0.15)]",
+      gradient: "from-white/5 to-transparent",
+      border: "hover:border-[var(--border-medium)]",
+      glow: "hover:shadow-[0_8px_24px_rgba(0,0,0,0.35)]",
     },
     {
       href: "/evenements",
       label: "Nouvel événement",
       description: "Créer un événement à venir",
       icon: "/icones/évènement.png",
-      gradient: "from-purple-500/20 to-violet-500/10",
-      border: "hover:border-purple-500/30",
-      glow: "group-hover:shadow-[0_0_30px_rgba(139,92,246,0.15)]",
+      gradient: "from-white/5 to-transparent",
+      border: "hover:border-[var(--border-medium)]",
+      glow: "hover:shadow-[0_8px_24px_rgba(0,0,0,0.35)]",
     },
     {
       href: "/pasteurs",
       label: "Ajouter un pasteur",
       description: "Enregistrer un nouveau membre du clergé",
       icon: "/icones/pasteurs.png",
-      gradient: "from-blue-500/20 to-sky-500/10",
-      border: "hover:border-blue-500/30",
-      glow: "group-hover:shadow-[0_0_30px_rgba(59,130,246,0.15)]",
+      gradient: "from-white/5 to-transparent",
+      border: "hover:border-[var(--border-medium)]",
+      glow: "hover:shadow-[0_8px_24px_rgba(0,0,0,0.35)]",
     },
     {
       href: "/construction",
       label: "Mise à jour chantier",
       description: "Suivre l&apos;avancement des travaux",
       icon: "/icones/construction.png",
-      gradient: "from-pink-500/20 to-rose-500/10",
-      border: "hover:border-pink-500/30",
-      glow: "group-hover:shadow-[0_0_30px_rgba(236,72,153,0.15)]",
+      gradient: "from-white/5 to-transparent",
+      border: "hover:border-[var(--border-medium)]",
+      glow: "hover:shadow-[0_8px_24px_rgba(0,0,0,0.35)]",
     },
     {
       href: "/utilisateurs",
       label: "Gérer les admins",
       description: "Administrer les comptes et les rôles",
       icon: "/icones/utilisateurs.png",
-      gradient: "from-violet-500/20 to-purple-500/10",
-      border: "hover:border-violet-500/30",
-      glow: "group-hover:shadow-[0_0_30px_rgba(124,58,237,0.15)]",
+      gradient: "from-white/5 to-transparent",
+      border: "hover:border-[var(--border-medium)]",
+      glow: "hover:shadow-[0_8px_24px_rgba(0,0,0,0.35)]",
     },
   ];
 
   return (
     <div>
       {/* ── Welcome Banner ── */}
-      <div className="relative overflow-hidden rounded-2xl mb-8 animate-fade-in"
-        style={{
-          background: "linear-gradient(135deg, rgba(124,58,237,0.15) 0%, rgba(139,92,246,0.08) 50%, rgba(59,130,246,0.1) 100%)",
-          border: "1px solid rgba(139,92,246,0.15)",
-        }}
-      >
-        {/* Decorative orbs */}
-        <div className="absolute -top-20 -right-20 w-60 h-60 rounded-full opacity-20"
-          style={{ background: "radial-gradient(circle, rgba(124,58,237,0.4), transparent 70%)" }} />
-        <div className="absolute -bottom-16 -left-16 w-48 h-48 rounded-full opacity-15"
-          style={{ background: "radial-gradient(circle, rgba(59,130,246,0.4), transparent 70%)" }} />
+      <div className="welcome-banner relative overflow-hidden mb-8 animate-fade-in">
+        <div className="welcome-banner-orb absolute -top-20 -right-20 w-60 h-60 rounded-full" />
+        <div className="welcome-banner-orb absolute -bottom-16 -left-16 w-48 h-48 rounded-full" />
 
         <div className="relative z-10 px-8 py-7 flex items-center justify-between">
           <div>
@@ -239,18 +231,18 @@ export default async function DashboardPage() {
             <a
               key={item.href + item.label}
               href={item.href}
-              className={`group relative overflow-hidden rounded-2xl border border-[var(--bg-card-border)] ${item.border} transition-all duration-300 hover:-translate-y-1 ${item.glow}`}
+              className={`group relative overflow-hidden rounded-lg border border-[var(--bg-card-border)] ${item.border} transition-all duration-300 hover:-translate-y-0.5 ${item.glow}`}
               style={{ background: "var(--bg-card)", backdropFilter: "blur(16px)" }}
             >
               {/* Top gradient accent line */}
               <div
-                className={`absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r ${item.gradient} opacity-0 group-hover:opacity-100 transition-opacity duration-300`}
+                  className="absolute inset-x-0 top-0 h-px bg-[var(--border-subtle)] opacity-0 group-hover:opacity-100 transition-opacity duration-300"
               />
 
               <div className="relative z-10 p-5 flex items-start gap-4">
                 {/* Icon container */}
                 <div
-                  className={`flex-shrink-0 w-12 h-12 rounded-xl bg-gradient-to-br ${item.gradient} flex items-center justify-center border border-white/5 transition-transform duration-300 group-hover:scale-110`}
+                  className="flex-shrink-0 w-12 h-12 rounded-lg bg-[rgba(255,255,255,0.04)] flex items-center justify-center border border-[var(--border-subtle)]"
                 >
                   <img src={item.icon} alt="" className="w-7 h-7 object-contain" />
                 </div>
@@ -266,7 +258,7 @@ export default async function DashboardPage() {
                 </div>
 
                 {/* Arrow */}
-                <span className="text-[var(--text-muted)] group-hover:text-[var(--accent-purple-light)] transition-all duration-300 group-hover:translate-x-1 mt-1 text-lg flex-shrink-0">
+                <span className="text-[var(--text-muted)] group-hover:text-[var(--text-primary)] transition-all duration-300 group-hover:translate-x-1 mt-1 text-lg flex-shrink-0">
                   →
                 </span>
               </div>

@@ -62,7 +62,7 @@ export default function UtilisateursPage() {
           <select value={role} onChange={(e) => setRole(e.target.value)} className="bg-[var(--bg-input)] border border-[var(--border-subtle)] text-[var(--text-primary)] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[var(--accent-purple)] transition-colors">
             {ROLES.map((r) => <option key={r} value={r}>{roleLabel[r]}</option>)}
           </select>
-          <button type="submit" disabled={loading} className="bg-[var(--accent-purple)] text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-[#6d28d9] transition-colors disabled:opacity-50">{loading ? "Création..." : "Créer"}</button>
+          <button type="submit" disabled={loading} className="bg-[var(--accent-purple)] text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-[var(--accent-hover)] transition-colors disabled:opacity-50">{loading ? "Création..." : "Créer"}</button>
           {error && <p className="text-sm text-[#f87171] col-span-2">{error}</p>}
         </form>
       </div>

@@ -27,12 +27,11 @@ export default function LoginPage() {
   return (
     <div className="min-h-screen bg-[var(--bg-body)] flex items-center justify-center animate-fade-in relative overflow-hidden">
       {/* Decorative background elements */}
-      <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-[var(--accent-purple)] rounded-full mix-blend-screen filter blur-[120px] opacity-20 pointer-events-none"></div>
-      <div className="absolute bottom-1/4 right-1/4 w-96 h-96 bg-[#ec4899] rounded-full mix-blend-screen filter blur-[120px] opacity-10 pointer-events-none"></div>
+      <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-[var(--accent-purple)] rounded-full mix-blend-screen filter blur-[120px] opacity-[0.07] pointer-events-none"></div>
 
       <div className="content-card w-full max-w-sm relative z-10 shadow-2xl">
         <div className="text-center mb-8">
-          <div className="w-14 h-14 bg-gradient-to-br from-[var(--accent-purple)] to-[#6d28d9] rounded-2xl mx-auto mb-4 flex items-center justify-center shadow-[0_0_20px_rgba(124,58,237,0.4)]">
+          <div className="w-14 h-14 bg-[#262626] border border-[var(--border-subtle)] rounded-xl mx-auto mb-4 flex items-center justify-center">
             <span className="text-2xl text-white">✦</span>
           </div>
           <h1 className="text-2xl font-bold text-[var(--text-primary)] tracking-tight">CEY Admin</h1>
@@ -63,7 +62,7 @@ export default function LoginPage() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full bg-[var(--accent-purple)] text-white rounded-xl py-2.5 text-sm font-semibold hover:bg-[#6d28d9] hover:shadow-[0_0_15px_rgba(124,58,237,0.4)] transition-all disabled:opacity-50 mt-2"
+            className="w-full bg-[var(--accent-purple)] text-[#111] rounded-xl py-2.5 text-sm font-semibold hover:bg-[var(--accent-hover)] transition-all disabled:opacity-50 mt-2"
           >
             {loading ? "Connexion en cours..." : "Se connecter"}
           </button>

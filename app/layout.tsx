@@ -420,7 +420,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               <button
                 onClick={handleSaveName}
                 disabled={isSavingName || !newNameInput.trim()}
-                className="w-full bg-[var(--accent-purple)] hover:bg-[var(--accent-purple-light)] text-white font-semibold py-3 rounded-xl transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                className="w-full bg-[var(--accent-purple)] hover:bg-[var(--accent-hover)] text-[#111] font-semibold py-3 rounded-xl transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {isSavingName ? "Enregistrement..." : "Enregistrer et continuer"}
               </button>
