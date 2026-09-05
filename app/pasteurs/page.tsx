@@ -22,7 +22,9 @@ export default function PasteursPage() {
     setItems(await res.json());
   }
 
-  useEffect(() => { load(); }, []);
+  useEffect(() => {
+    void (async () => { await load(); })();
+  }, []);
 
   async function handleUpload(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];

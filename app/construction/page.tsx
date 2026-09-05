@@ -26,7 +26,9 @@ export default function ConstructionPage() {
     setChantierPhotos(Array.isArray(c) ? c : []);
   }
 
-  useEffect(() => { load(); }, []);
+  useEffect(() => {
+    void (async () => { await load(); })();
+  }, []);
 
   async function uploadFile(file: File, folder: string): Promise<string | null> {
     const fd = new FormData();
@@ -85,7 +87,7 @@ export default function ConstructionPage() {
         <div className="flex items-center justify-between mb-4">
           <div>
             <h2 className="font-semibold text-[var(--text-primary)]">Image du nouveau temple</h2>
-            <p className="text-xs text-[var(--text-secondary)] mt-0.5">Affichée sur la page d'accueil — 1 seule image</p>
+            <p className="text-xs text-[var(--text-secondary)] mt-0.5">Affichée sur la page d&apos;accueil — 1 seule image</p>
           </div>
           {canWrite && (
           <>

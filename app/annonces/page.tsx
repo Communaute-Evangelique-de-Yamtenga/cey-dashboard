@@ -18,7 +18,9 @@ export default function AnnoncesPage() {
     setAnnonces(await res.json());
   }
 
-  useEffect(() => { load(); }, []);
+  useEffect(() => {
+    void (async () => { await load(); })();
+  }, []);
 
   async function handleAdd(e: React.FormEvent) {
     e.preventDefault();

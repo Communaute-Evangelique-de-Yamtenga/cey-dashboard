@@ -20,7 +20,9 @@ export default function ProgrammePage() {
     setItems(await res.json());
   }
 
-  useEffect(() => { load(); }, []);
+  useEffect(() => {
+    void (async () => { await load(); })();
+  }, []);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -56,8 +58,8 @@ export default function ProgrammePage() {
           <input value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="Titre (ex: Étude Biblique)" required className="bg-[var(--bg-input)] border border-[var(--border-subtle)] text-[var(--text-primary)] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[var(--accent-purple)] transition-colors" />
           <input value={form.hours} onChange={(e) => setForm({ ...form, hours: e.target.value })} placeholder="Horaires (ex: 19h00 – 20h30)" required className="bg-[var(--bg-input)] border border-[var(--border-subtle)] text-[var(--text-primary)] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[var(--accent-purple)] transition-colors" />
           <div>
-            <input type="number" value={form.ordre} min={1} onChange={(e) => setForm({ ...form, ordre: Math.max(1, Number(e.target.value)) })} placeholder="Ordre d'affichage" className="w-full bg-[var(--bg-input)] border border-[var(--border-subtle)] text-[var(--text-primary)] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[var(--accent-purple)] transition-colors" />
-            <p className="text-xs text-[var(--text-secondary)] mt-1">Définit la position d'affichage sur le site (1 = en premier)</p>
+            <input type="number" value={form.ordre} min={1} onChange={(e) => setForm({ ...form, ordre: Math.max(1, Number(e.target.value)) })} placeholder="Ordre d&apos;affichage" className="w-full bg-[var(--bg-input)] border border-[var(--border-subtle)] text-[var(--text-primary)] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[var(--accent-purple)] transition-colors" />
+            <p className="text-xs text-[var(--text-secondary)] mt-1">Définit la position d&apos;affichage sur le site (1 = en premier)</p>
           </div>
           <div className="flex gap-2 col-span-2">
             <button type="submit" disabled={loading} className="bg-[var(--accent-purple)] text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-[var(--accent-hover)] transition-colors disabled:opacity-50">{editing ? "Mettre à jour" : "Ajouter"}</button>

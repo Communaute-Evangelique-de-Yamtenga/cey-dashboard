@@ -20,7 +20,9 @@ export default function EvenementsPage() {
     setItems(await res.json());
   }
 
-  useEffect(() => { load(); }, []);
+  useEffect(() => {
+    void (async () => { await load(); })();
+  }, []);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();

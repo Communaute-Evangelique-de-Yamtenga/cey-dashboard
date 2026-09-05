@@ -21,7 +21,9 @@ export default function HeroImagePage() {
     if (data?.caption) setCaption(data.caption);
   }
 
-  useEffect(() => { load(); }, []);
+  useEffect(() => {
+    void (async () => { await load(); })();
+  }, []);
 
   async function handleUpload(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
@@ -66,7 +68,7 @@ export default function HeroImagePage() {
         <div className="flex items-center justify-between mb-4">
           <div>
             <h2 className="font-semibold text-[var(--text-primary)]">Image principale (Hero)</h2>
-            <p className="text-xs text-[var(--text-secondary)] mt-0.5">Affichée en haut de la page d'accueil — 1 seule image</p>
+            <p className="text-xs text-[var(--text-secondary)] mt-0.5">Affichée en haut de la page d&apos;accueil — 1 seule image</p>
           </div>
           {canWrite && (
           <>

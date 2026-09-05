@@ -53,7 +53,11 @@ export default function StructureDetailPage() {
     setGalerie(Array.isArray(g) ? g : []);
   }
 
-  useEffect(() => { load(); }, [slug]);
+  useEffect(() => {
+    void (async () => { await load(); })();
+    // Le slug est la seule valeur externe nécessaire au chargement.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [slug]);
 
   async function uploadFile(file: File, folder: string): Promise<string | null> {
     const fd = new FormData();
@@ -297,7 +301,7 @@ export default function StructureDetailPage() {
         {/* Photo du bureau */}
         <div className="flex items-center justify-between mb-4">
           <div>
-            <p className="text-sm text-[var(--text-primary)] font-medium">Photo d'ensemble du bureau</p>
+            <p className="text-sm text-[var(--text-primary)] font-medium">Photo d&apos;ensemble du bureau</p>
             <p className="text-xs text-[var(--text-secondary)]">Affichée dans la section &quot;Ils la conduisent&quot;</p>
           </div>
           {canWrite && (
