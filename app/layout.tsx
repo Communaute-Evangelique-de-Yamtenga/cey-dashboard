@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useState, useRef, useEffect, useCallback } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
@@ -9,24 +9,95 @@ import "./globals.css";
 const geist = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
 
 const nav = [
-  { href: "/", label: "Tableau de bord", icon: "/icones/tableau_de_bord.png" },
-  { href: "/annonces", label: "Annonces", icon: "/icones/annonces.png" },
-  { href: "/evenements", label: "Événements", icon: "/icones/évènement.png" },
-  { href: "/pasteurs", label: "Pasteurs", icon: "/icones/pasteurs.png" },
-  { href: "/messages", label: "Messages", icon: "/icones/message.png" },
-  { href: "/infos-contact", label: "Infos contact", icon: "/icones/info_contact.png" },
-  { href: "/localisation", label: "Localisation", icon: "/icones/localisation.png" },
-  { href: "/structures", label: "Structures", icon: "/icones/structures.png" },
-  { href: "/hero-image", label: "Image à la une", icon: "/icones/image_a_la_une.png" },
-  { href: "/construction", label: "Construction", icon: "/icones/construction.png" },
-  { href: "/programme", label: "Programme", icon: "/icones/programme.png" },
-  { href: "/utilisateurs", label: "Utilisateurs", icon: "/icones/utilisateurs.png" },
+  { href: "/", label: "Tableau de bord", icon: "/icones/tableau_de_bord.png", keywords: ["accueil", "home", "dashboard", "statistiques", "résumé"] },
+  { href: "/annonces", label: "Annonces", icon: "/icones/annonces.png", keywords: ["publier", "publication", "news", "nouvelles", "communiqués", "actualités"] },
+  { href: "/evenements", label: "Événements", icon: "/icones/évènement.png", keywords: ["calendrier", "event", "date", "réunion", "rencontre", "culte", "programme"] },
+  { href: "/pasteurs", label: "Pasteurs", icon: "/icones/pasteurs.png", keywords: ["clergé", "responsable", "leader", "dirigeants", "équipe", "serviteurs", "ministres"] },
+  { href: "/messages", label: "Messages", icon: "/icones/message.png", keywords: ["contact", "email", "courrier", "boîte de réception", "requêtes", "messages reçus"] },
+  { href: "/infos-contact", label: "Infos contact", icon: "/icones/info_contact.png", keywords: ["téléphone", "adresse", "horaires", "mail", "contactez-nous", "coordonnées"] },
+  { href: "/localisation", label: "Localisation", icon: "/icones/localisation.png", keywords: ["carte", "map", "adresse", "lieu", "gps", "itinéraire", "position", "annexe", "principale", "paroisse", "chapelle"] },
+  { href: "/structures", label: "Structures", icon: "/icones/structures.png", keywords: ["département", "organisation", "groupe", "ministères", "départements", "groupes", "jeunesse", "femmes", "hommes", "asc", "jad", "denad", "mehb"] },
+  { href: "/hero-image", label: "Image à la une", icon: "/icones/image_a_la_une.png", keywords: ["bannière", "photo", "header", "accueil image", "couverture", "carrousel", "slider"] },
+  { href: "/construction", label: "Construction", icon: "/icones/construction.png", keywords: ["chantier", "travaux", "bâtiment", "temple", "projet", "futur", "évolution", "photos chantier"] },
+  { href: "/programme", label: "Programme", icon: "/icones/programme.png", keywords: ["planning", "horaire", "semaine", "activités", "agenda", "récurrent"] },
+  { href: "/utilisateurs", label: "Utilisateurs", icon: "/icones/utilisateurs.png", keywords: ["admin", "compte", "rôle", "gestion", "administrateurs", "membres", "accès", "sécurité", "mot de passe"] },
 ];
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const [searchQuery, setSearchQuery] = useState("");
+  const [searchFocused, setSearchFocused] = useState(false);
+  const [selectedIndex, setSelectedIndex] = useState(0);
+  const searchRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  // Filter nav items based on search query
+  const filteredNav = searchQuery.trim()
+    ? nav.filter((item) => {
+        const q = searchQuery.toLowerCase();
+        return (
+          item.label.toLowerCase().includes(q) ||
+          item.href.toLowerCase().includes(q) ||
+          item.keywords.some((kw) => kw.toLowerCase().includes(q))
+        );
+      })
+    : [];
+
+  const showResults = searchFocused && searchQuery.trim().length > 0;
+
+  // Reset selected index when results change
+  useEffect(() => {
+    setSelectedIndex(0);
+  }, [searchQuery]);
+
+  // Close on click outside
+  useEffect(() => {
+    function handleClickOutside(e: MouseEvent) {
+      if (searchRef.current && !searchRef.current.contains(e.target as Node)) {
+        setSearchFocused(false);
+      }
+    }
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
+  // Keyboard shortcut: Ctrl+K to focus search
+  useEffect(() => {
+    function handleKeyDown(e: KeyboardEvent) {
+      if ((e.ctrlKey || e.metaKey) && e.key === "k") {
+        e.preventDefault();
+        inputRef.current?.focus();
+      }
+    }
+    document.addEventListener("keydown", handleKeyDown);
+    return () => document.removeEventListener("keydown", handleKeyDown);
+  }, []);
+
+  const navigateToResult = useCallback((href: string) => {
+    router.push(href);
+    setSearchQuery("");
+    setSearchFocused(false);
+    inputRef.current?.blur();
+  }, [router]);
+
+  function handleSearchKeyDown(e: React.KeyboardEvent) {
+    if (!showResults || filteredNav.length === 0) return;
+
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      setSelectedIndex((prev) => (prev + 1) % filteredNav.length);
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      setSelectedIndex((prev) => (prev - 1 + filteredNav.length) % filteredNav.length);
+    } else if (e.key === "Enter") {
+      e.preventDefault();
+      navigateToResult(filteredNav[selectedIndex].href);
+    } else if (e.key === "Escape") {
+      setSearchFocused(false);
+      inputRef.current?.blur();
+    }
+  }
 
   if (pathname === "/login") {
     return (
@@ -80,17 +151,64 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <div className="main-content">
             {/* ── Top Bar ── */}
             <header className="topbar">
-              <div className="topbar-search">
+              {/* ── Smart Search ── */}
+              <div className="topbar-search" ref={searchRef}>
                 <span className="topbar-search-icon flex items-center justify-center">
                   <img src="/icones/recherche.png" alt="" className="w-5 h-5 object-contain opacity-50" />
                 </span>
                 <input
+                  ref={inputRef}
                   type="text"
-                  placeholder="Recherche..."
+                  placeholder="Rechercher une page… (Ctrl+K)"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
+                  onFocus={() => setSearchFocused(true)}
+                  onKeyDown={handleSearchKeyDown}
                 />
+                {/* Shortcut badge */}
+                {!searchFocused && (
+                  <span className="search-shortcut-badge">Ctrl+K</span>
+                )}
+
+                {/* ── Search Results Dropdown ── */}
+                {showResults && (
+                  <div className="search-dropdown">
+                    {filteredNav.length === 0 ? (
+                      <div className="search-no-results">
+                        <span className="text-[var(--text-muted)]">Aucun résultat pour</span>
+                        <span className="text-[var(--accent-purple-light)] font-medium ml-1">&quot;{searchQuery}&quot;</span>
+                      </div>
+                    ) : (
+                      <>
+                        <div className="search-results-header">
+                          <span>Pages</span>
+                          <span className="search-results-count">{filteredNav.length} résultat{filteredNav.length > 1 ? "s" : ""}</span>
+                        </div>
+                        {filteredNav.map((item, index) => (
+                          <button
+                            key={item.href}
+                            className={`search-result-item ${index === selectedIndex ? "selected" : ""}`}
+                            onClick={() => navigateToResult(item.href)}
+                            onMouseEnter={() => setSelectedIndex(index)}
+                          >
+                            <div className="search-result-icon">
+                              <img src={item.icon} alt="" className="w-5 h-5 object-contain" />
+                            </div>
+                            <div className="search-result-text">
+                              <span className="search-result-label">{item.label}</span>
+                              <span className="search-result-path">{item.href}</span>
+                            </div>
+                            {index === selectedIndex && (
+                              <span className="search-result-enter">Entrée ↵</span>
+                            )}
+                          </button>
+                        ))}
+                      </>
+                    )}
+                  </div>
+                )}
               </div>
+
               <div className="topbar-right">
                 <button className="topbar-notification" title="Notifications">
                   <img src="/icones/notification.png" alt="Notifications" className="w-8 h-8 object-contain" />
