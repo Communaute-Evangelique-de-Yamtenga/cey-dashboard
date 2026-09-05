@@ -299,7 +299,12 @@ function AppShell({ children }: { children: React.ReactNode }) {
 
   async function handleLogout() {
     const supabase = createClient();
+    setAccountEmail("");
+    setAccountPassword("");
     await supabase.auth.signOut({ scope: "local" });
+    localStorage.removeItem(SAVED_SESSIONS_KEY);
+    localStorage.removeItem(SAVED_SESSIONS_VERSION_KEY);
+    sessionStorage.removeItem("cey-admin-role");
     router.push("/login");
   }
 

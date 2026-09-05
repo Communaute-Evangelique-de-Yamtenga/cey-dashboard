@@ -39,7 +39,7 @@ export default function LoginPage() {
           <h1 className="text-2xl font-bold text-[var(--text-primary)] tracking-tight">CEY Admin</h1>
           <p className="text-sm text-[var(--text-secondary)] mt-2">Connectez-vous pour continuer</p>
         </div>
-        <form onSubmit={handleLogin} className="space-y-5">
+        <form onSubmit={handleLogin} autoComplete="off" className="space-y-5">
           <div>
             <label className="block text-sm font-medium text-[var(--text-secondary)] mb-1.5 ml-1">Email</label>
             <input
@@ -57,6 +57,7 @@ export default function LoginPage() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               required
+              autoComplete="new-password"
               className="w-full bg-[var(--bg-input)] border border-[var(--border-subtle)] text-[var(--text-primary)] rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-[var(--accent-purple)] focus:ring-1 focus:ring-[var(--accent-purple)] transition-all"
             />
           </div>
