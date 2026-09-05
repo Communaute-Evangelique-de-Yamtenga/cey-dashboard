@@ -14,6 +14,7 @@ const SAVED_SESSIONS_KEY = "cey-admin-saved-sessions";
 const SESSION_MAX_AGE = 7 * 24 * 60 * 60 * 1000;
 
 type SavedSession = { session: Session; expiresAt: number };
+type ContactMessage = { lu: boolean };
 
 const nav = [
   { href: "/", label: "Tableau de bord", icon: "/icones/tableau_de_bord.png", keywords: ["accueil", "home", "dashboard", "statistiques", "résumé"] },
@@ -88,10 +89,10 @@ function AppShell({ children }: { children: React.ReactNode }) {
     }
   }
 
-  function saveSession(session: Session) {
+  function saveSession(session: Session, savedAt: number) {
     const next = [
       ...readSavedSessions().filter((item) => item.session.user.id !== session.user.id),
-      { session, expiresAt: Date.now() + SESSION_MAX_AGE },
+      { session, expiresAt: savedAt + SESSION_MAX_AGE },
     ];
     localStorage.setItem(SAVED_SESSIONS_KEY, JSON.stringify(next));
     setSavedSessions(next);
@@ -105,7 +106,7 @@ function AppShell({ children }: { children: React.ReactNode }) {
         if (res.ok) {
           const data = await res.json();
           if (Array.isArray(data)) {
-            const unread = data.filter((m: any) => !m.lu).length;
+            const unread = data.filter((message: ContactMessage) => !message.lu).length;
             setUnreadCount(unread);
           }
         }
@@ -243,11 +244,6 @@ function AppShell({ children }: { children: React.ReactNode }) {
 
   const showResults = searchFocused && searchQuery.trim().length > 0;
 
-  // Reset selected index when results change
-  useEffect(() => {
-    setSelectedIndex(0);
-  }, [searchQuery]);
-
   // Close on click outside
   useEffect(() => {
     function handleClickOutside(e: MouseEvent) {
@@ -313,7 +309,8 @@ function AppShell({ children }: { children: React.ReactNode }) {
 
     const supabase = createClient();
     const { data: { session: currentSession } } = await supabase.auth.getSession();
-    if (currentSession) saveSession(currentSession);
+    // eslint-disable-next-line react-hooks/purity
+    if (currentSession) saveSession(currentSession, Date.now());
     const { error } = await supabase.auth.signInWithPassword({
       email: accountEmail,
       password: accountPassword,
@@ -326,7 +323,8 @@ function AppShell({ children }: { children: React.ReactNode }) {
     }
 
     const { data: { session: newSession } } = await supabase.auth.getSession();
-    if (newSession) saveSession(newSession);
+    // eslint-disable-next-line react-hooks/purity
+    if (newSession) saveSession(newSession, Date.now());
     setShowAddAccountModal(false);
     window.location.reload();
   }
@@ -334,8 +332,10 @@ function AppShell({ children }: { children: React.ReactNode }) {
   async function handleSwitchAccount(saved: SavedSession) {
     const supabase = createClient();
     const { data: { session: currentSession } } = await supabase.auth.getSession();
-    if (currentSession) saveSession(currentSession);
+    // eslint-disable-next-line react-hooks/purity
+    if (currentSession) saveSession(currentSession, Date.now());
 
+    // eslint-disable-next-line react-hooks/purity
     if (saved.expiresAt <= Date.now()) {
       setAccountMode("switch");
       setAccountEmail(saved.session.user.email ?? "");
@@ -407,7 +407,10 @@ function AppShell({ children }: { children: React.ReactNode }) {
                   type="text"
                   placeholder="Rechercher une page… (Ctrl+K)"
                   value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
+                  onChange={(e) => {
+                    setSearchQuery(e.target.value);
+                    setSelectedIndex(0);
+                  }}
                   onFocus={() => setSearchFocused(true)}
                   onKeyDown={handleSearchKeyDown}
                 />
