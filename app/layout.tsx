@@ -34,6 +34,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   const [userName, setUserName] = useState("Admin");
   const [userEmail, setUserEmail] = useState("");
   const [userMenuOpen, setUserMenuOpen] = useState(false);
+  const [showBadge, setShowBadge] = useState(true);
   const [showNameModal, setShowNameModal] = useState(false);
   const [newNameInput, setNewNameInput] = useState("");
   const [isSavingName, setIsSavingName] = useState(false);
@@ -63,6 +64,21 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     return () => clearInterval(interval);
   }, [pathname]); // Refresh when navigating
 
+  // Helper to apply theme colors
+  function applyAccentColor(colorName: string) {
+    const colors: Record<string, { main: string, light: string, glow: string }> = {
+      purple: { main: '#7c3aed', light: '#a78bfa', glow: 'rgba(124, 58, 237, 0.25)' },
+      blue: { main: '#3b82f6', light: '#93c5fd', glow: 'rgba(59, 130, 246, 0.25)' },
+      green: { main: '#22c55e', light: '#86efac', glow: 'rgba(34, 197, 94, 0.25)' },
+      orange: { main: '#f97316', light: '#fdba74', glow: 'rgba(249, 115, 22, 0.25)' },
+      pink: { main: '#ec4899', light: '#f9a8d4', glow: 'rgba(236, 72, 153, 0.25)' },
+    };
+    const c = colors[colorName] || colors.purple;
+    document.documentElement.style.setProperty('--accent-purple', c.main);
+    document.documentElement.style.setProperty('--accent-purple-light', c.light);
+    document.documentElement.style.setProperty('--accent-purple-glow', c.glow);
+  }
+
   // Fetch current user details
   useEffect(() => {
     async function fetchUser() {
@@ -79,9 +95,44 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           setUserName(namePart.charAt(0).toUpperCase() + namePart.slice(1));
           setShowNameModal(true);
         }
+
+        // Apply visual theme
+        if (user.user_metadata?.accent_color) {
+          applyAccentColor(user.user_metadata.accent_color);
+        }
+
+        // Apply notification settings
+        if (user.user_metadata?.notif_new_message !== undefined) {
+          setShowBadge(user.user_metadata.notif_new_message);
+        }
       }
     }
     fetchUser();
+  }, []);
+
+  // Listen for settings page updates
+  useEffect(() => {
+    function handleUserUpdated() {
+      async function refetch() {
+        const supabase = createClient();
+        const { data: { user } } = await supabase.auth.getUser();
+        if (user?.email) {
+          setUserEmail(user.email);
+          if (user.user_metadata?.display_name) {
+            setUserName(user.user_metadata.display_name);
+          }
+          if (user.user_metadata?.accent_color) {
+            applyAccentColor(user.user_metadata.accent_color);
+          }
+          if (user.user_metadata?.notif_new_message !== undefined) {
+            setShowBadge(user.user_metadata.notif_new_message);
+          }
+        }
+      }
+      refetch();
+    }
+    window.addEventListener("user-updated", handleUserUpdated);
+    return () => window.removeEventListener("user-updated", handleUserUpdated);
   }, []);
 
   async function handleSaveName() {
@@ -295,7 +346,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                 <button className="topbar-notification" title="Notifications" onClick={() => router.push("/messages")}>
                   <div className="relative inline-flex">
                     <img src="/icones/notification.png" alt="Notifications" className="w-8 h-8 object-contain" />
-                    {unreadCount > 0 && (
+                    {showBadge && unreadCount > 0 && (
                       <span className="absolute -top-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full bg-red-500 text-[10px] font-bold text-white shadow-sm ring-2 ring-[var(--bg-surface)]">
                         {unreadCount > 99 ? '99+' : unreadCount}
                       </span>
@@ -331,7 +382,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                     </div>
                   )}
                 </div>
-                <button className="topbar-settings" title="Paramètres">
+                <button className="topbar-settings" title="Paramètres" onClick={() => pathname === "/parametres" ? router.back() : router.push("/parametres")}>
                   <img src="/icones/parametre.png" alt="Paramètres" className="w-8 h-8 object-contain" />
                 </button>
               </div>
