@@ -3,12 +3,14 @@ import { useState, useRef, useEffect, useCallback } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import type { Session } from "@supabase/supabase-js";
 import { adminFetch } from "@/lib/api";
 import { AccessProvider, useAccess } from "@/lib/access";
 import { Geist } from "next/font/google";
 import "./globals.css";
 
 const geist = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
+const SAVED_SESSIONS_KEY = "cey-admin-saved-sessions";
 
 const nav = [
   { href: "/", label: "Tableau de bord", icon: "/icones/tableau_de_bord.png", keywords: ["accueil", "home", "dashboard", "statistiques", "résumé"] },
@@ -62,9 +64,32 @@ function AppShell({ children }: { children: React.ReactNode }) {
   const [showNameModal, setShowNameModal] = useState(false);
   const [newNameInput, setNewNameInput] = useState("");
   const [isSavingName, setIsSavingName] = useState(false);
+  const [showAddAccountModal, setShowAddAccountModal] = useState(false);
+  const [accountEmail, setAccountEmail] = useState("");
+  const [accountPassword, setAccountPassword] = useState("");
+  const [accountError, setAccountError] = useState("");
+  const [isSigningInAccount, setIsSigningInAccount] = useState(false);
+  const [savedSessions, setSavedSessions] = useState<Session[]>([]);
   const searchRef = useRef<HTMLDivElement>(null);
   const userMenuRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+
+  function readSavedSessions(): Session[] {
+    if (typeof window === "undefined") return [];
+    try {
+      const saved = JSON.parse(localStorage.getItem(SAVED_SESSIONS_KEY) || "[]");
+      return Array.isArray(saved) ? saved : [];
+    } catch {
+      return [];
+    }
+  }
+
+  function saveSession(session: Session) {
+    const sessions = readSavedSessions().filter((saved) => saved.user.id !== session.user.id);
+    const next = [...sessions, session];
+    localStorage.setItem(SAVED_SESSIONS_KEY, JSON.stringify(next));
+    setSavedSessions(next);
+  }
 
   // Fetch unread messages
   useEffect(() => {
@@ -107,8 +132,10 @@ function AppShell({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     async function fetchUser() {
       const supabase = createClient();
-      const { data: { user } } = await supabase.auth.getUser();
+      const { data: { session } } = await supabase.auth.getSession();
+      const user = session?.user;
       if (user?.email) {
+        if (session) saveSession(session);
         setUserEmail(user.email);
         
         if (user.user_metadata?.display_name) {
@@ -270,6 +297,42 @@ function AppShell({ children }: { children: React.ReactNode }) {
     router.push("/login");
   }
 
+  async function handleAddAccount(e: React.FormEvent) {
+    e.preventDefault();
+    setIsSigningInAccount(true);
+    setAccountError("");
+
+    const supabase = createClient();
+    const { data: { session: currentSession } } = await supabase.auth.getSession();
+    if (currentSession) saveSession(currentSession);
+    const { error } = await supabase.auth.signInWithPassword({
+      email: accountEmail,
+      password: accountPassword,
+    });
+
+    if (error) {
+      setAccountError("Email ou mot de passe incorrect.");
+      setIsSigningInAccount(false);
+      return;
+    }
+
+    const { data: { session: newSession } } = await supabase.auth.getSession();
+    if (newSession) saveSession(newSession);
+    setShowAddAccountModal(false);
+    window.location.reload();
+  }
+
+  async function handleSwitchAccount(session: Session) {
+    const supabase = createClient();
+    const { data: { session: currentSession } } = await supabase.auth.getSession();
+    if (currentSession) saveSession(currentSession);
+    const { error } = await supabase.auth.setSession({
+      access_token: session.access_token,
+      refresh_token: session.refresh_token,
+    });
+    if (!error) window.location.reload();
+  }
+
   return (
     <>
         <div className="layout-shell">
@@ -395,6 +458,31 @@ function AppShell({ children }: { children: React.ReactNode }) {
                         <p className="text-[11px] text-[var(--text-secondary)] mt-1">{access.label}</p>
                       </div>
                       <div className="p-2">
+                        {savedSessions
+                          .filter((session) => session.user.email !== userEmail)
+                          .map((session) => (
+                            <button
+                              key={session.user.id}
+                              onClick={() => handleSwitchAccount(session)}
+                              className="w-full flex items-center gap-3 px-3 py-2.5 text-sm text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] rounded-lg transition-colors cursor-pointer border-none bg-transparent text-left"
+                            >
+                              <img src="/icones/utilisateur.png" alt="" className="w-5 h-5 object-contain" />
+                              <span className="truncate">{session.user.email}</span>
+                            </button>
+                          ))}
+                        <button
+                          onClick={() => {
+                            setUserMenuOpen(false);
+                            setAccountEmail("");
+                            setAccountPassword("");
+                            setAccountError("");
+                            setShowAddAccountModal(true);
+                          }}
+                          className="w-full flex items-center gap-3 px-3 py-2.5 text-sm text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] rounded-lg transition-colors cursor-pointer border-none bg-transparent text-left font-medium"
+                        >
+                          <span className="w-5 h-5 flex items-center justify-center text-lg leading-none">+</span>
+                          <span>Ajouter un compte</span>
+                        </button>
                         <button 
                           onClick={handleLogout} 
                           className="w-full flex items-center gap-3 px-3 py-2.5 text-sm text-red-500 hover:bg-red-500/10 rounded-lg transition-colors cursor-pointer border-none bg-transparent text-left font-medium"
@@ -454,6 +542,58 @@ function AppShell({ children }: { children: React.ReactNode }) {
               >
                 {isSavingName ? "Enregistrement..." : "Enregistrer et continuer"}
               </button>
+            </div>
+          </div>
+        )}
+
+        {showAddAccountModal && (
+          <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-md">
+            <div className="bg-[var(--bg-surface)] p-8 rounded-2xl shadow-2xl max-w-sm w-full border border-[var(--border-medium)]">
+              <h3 className="text-xl font-bold text-[var(--text-primary)] mb-2">Ajouter un compte</h3>
+              <p className="text-sm text-[var(--text-muted)] mb-6">
+                Connectez-vous avec l&apos;email et le mot de passe d&apos;un compte existant.
+              </p>
+              <form onSubmit={handleAddAccount} className="space-y-4">
+                <div>
+                  <label className="block text-sm font-medium text-[var(--text-secondary)] mb-1.5">Email</label>
+                  <input
+                    type="email"
+                    value={accountEmail}
+                    onChange={(e) => setAccountEmail(e.target.value)}
+                    required
+                    autoComplete="email"
+                    className="w-full bg-[var(--bg-input)] border border-[var(--border-subtle)] text-[var(--text-primary)] rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-[var(--accent-purple)]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-[var(--text-secondary)] mb-1.5">Mot de passe</label>
+                  <input
+                    type="password"
+                    value={accountPassword}
+                    onChange={(e) => setAccountPassword(e.target.value)}
+                    required
+                    autoComplete="current-password"
+                    className="w-full bg-[var(--bg-input)] border border-[var(--border-subtle)] text-[var(--text-primary)] rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-[var(--accent-purple)]"
+                  />
+                </div>
+                {accountError && <p className="text-sm text-[#f87171] bg-[#f87171]/10 px-3 py-2 rounded-lg">{accountError}</p>}
+                <div className="flex gap-3 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => setShowAddAccountModal(false)}
+                    className="flex-1 border border-[var(--border-subtle)] text-[var(--text-secondary)] rounded-xl py-2.5 text-sm font-medium hover:bg-[var(--bg-surface-hover)] transition-colors"
+                  >
+                    Annuler
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={isSigningInAccount}
+                    className="flex-1 bg-[var(--accent-purple)] text-white rounded-xl py-2.5 text-sm font-semibold hover:bg-[var(--accent-hover)] transition-colors disabled:opacity-50"
+                  >
+                    {isSigningInAccount ? "Connexion..." : "Se connecter"}
+                  </button>
+                </div>
+              </form>
             </div>
           </div>
         )}
