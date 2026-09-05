@@ -11,6 +11,8 @@ import "./globals.css";
 
 const geist = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
 const SAVED_SESSIONS_KEY = "cey-admin-saved-sessions";
+const SAVED_SESSIONS_VERSION_KEY = "cey-admin-saved-sessions-version";
+const SAVED_SESSIONS_VERSION = "2";
 
 const nav = [
   { href: "/", label: "Tableau de bord", icon: "/icones/tableau_de_bord.png", keywords: ["accueil", "home", "dashboard", "statistiques", "résumé"] },
@@ -30,7 +32,7 @@ const nav = [
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
 
-  if (pathname === "/login") {
+  if (pathname === "/login" || pathname === "/login/activation") {
     return (
       <html lang="fr" className={geist.variable}>
         <body>{children}</body>
@@ -69,13 +71,18 @@ function AppShell({ children }: { children: React.ReactNode }) {
   const [accountPassword, setAccountPassword] = useState("");
   const [accountError, setAccountError] = useState("");
   const [isSigningInAccount, setIsSigningInAccount] = useState(false);
-  const [savedSessions, setSavedSessions] = useState<Session[]>([]);
+  const [savedSessions, setSavedSessions] = useState<Session[]>(readSavedSessions);
   const searchRef = useRef<HTMLDivElement>(null);
   const userMenuRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
   function readSavedSessions(): Session[] {
     if (typeof window === "undefined") return [];
+    if (localStorage.getItem(SAVED_SESSIONS_VERSION_KEY) !== SAVED_SESSIONS_VERSION) {
+      localStorage.removeItem(SAVED_SESSIONS_KEY);
+      localStorage.setItem(SAVED_SESSIONS_VERSION_KEY, SAVED_SESSIONS_VERSION);
+      return [];
+    }
     try {
       const saved = JSON.parse(localStorage.getItem(SAVED_SESSIONS_KEY) || "[]");
       return Array.isArray(saved) ? saved : [];
@@ -135,7 +142,6 @@ function AppShell({ children }: { children: React.ReactNode }) {
       const { data: { session } } = await supabase.auth.getSession();
       const user = session?.user;
       if (user?.email) {
-        if (session) saveSession(session);
         setUserEmail(user.email);
         
         if (user.user_metadata?.display_name) {
@@ -293,7 +299,7 @@ function AppShell({ children }: { children: React.ReactNode }) {
 
   async function handleLogout() {
     const supabase = createClient();
-    await supabase.auth.signOut();
+    await supabase.auth.signOut({ scope: "local" });
     router.push("/login");
   }
 
@@ -330,7 +336,15 @@ function AppShell({ children }: { children: React.ReactNode }) {
       access_token: session.access_token,
       refresh_token: session.refresh_token,
     });
-    if (!error) window.location.reload();
+    if (!error) {
+      window.location.reload();
+      return;
+    }
+
+    const next = readSavedSessions().filter((saved) => saved.user.id !== session.user.id);
+    localStorage.setItem(SAVED_SESSIONS_KEY, JSON.stringify(next));
+    setSavedSessions(next);
+    setAccountError("Cette session a expiré. Ajoutez à nouveau ce compte avec son email et son mot de passe.");
   }
 
   return (

@@ -18,10 +18,10 @@ export default function UtilisateursPage() {
   const access = useAccess();
   const [users, setUsers] = useState<AdminUser[]>([]);
   const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
   const [role, setRole] = useState<AdminRole>("editeur");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
   const availableRoles = creatableRoles(access.role);
 
   const load = async () => {
@@ -57,17 +57,18 @@ export default function UtilisateursPage() {
     }
     setLoading(true);
     setError("");
+    setSuccess("");
     const res = await adminFetch(`${API}/api/admin/utilisateurs`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email, password, role }),
+      body: JSON.stringify({ email, role }),
     });
     const data = await res.json();
     if (data.error) {
       setError(data.error);
     } else {
       setEmail("");
-      setPassword("");
+      setSuccess(data.message || "Invitation envoyée. Le compte doit confirmer son email.");
       await load();
     }
     setLoading(false);
@@ -94,7 +95,7 @@ export default function UtilisateursPage() {
         <h2 className="font-semibold text-[var(--text-primary)] mb-3">Ajouter un administrateur</h2>
         <form onSubmit={handleAdd} className="grid grid-cols-2 gap-3">
           <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Email" required className="bg-[var(--bg-input)] border border-[var(--border-subtle)] text-[var(--text-primary)] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[var(--accent-purple)] transition-colors" />
-          <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Mot de passe" required minLength={6} className="bg-[var(--bg-input)] border border-[var(--border-subtle)] text-[var(--text-primary)] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[var(--accent-purple)] transition-colors" />
+          <p className="text-xs text-[var(--text-muted)] col-span-2">Une invitation sera envoyée. La personne choisira son mot de passe après avoir confirmé son email.</p>
           <select value={role} onChange={(e) => setRole(e.target.value as AdminRole)} className="bg-[var(--bg-input)] border border-[var(--border-subtle)] text-[var(--text-primary)] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[var(--accent-purple)] transition-colors">
             {availableRoles.map((r) => (
               <option key={r} value={r}>{ROLE_LABELS[r]}</option>
@@ -102,6 +103,7 @@ export default function UtilisateursPage() {
           </select>
           <button type="submit" disabled={loading} className="bg-[var(--accent-purple)] text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-[var(--accent-hover)] transition-colors disabled:opacity-50">{loading ? "Création..." : "Créer"}</button>
           <p className="text-xs text-[var(--text-muted)] col-span-2">{ROLE_DESCRIPTIONS[role]}</p>
+          {success && <p className="text-sm text-[#4ade80] col-span-2">{success}</p>}
           {error && <p className="text-sm text-[#f87171] col-span-2">{error}</p>}
         </form>
       </div>

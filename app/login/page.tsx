@@ -17,7 +17,9 @@ export default function LoginPage() {
     const supabase = createClient();
     const { error } = await supabase.auth.signInWithPassword({ email, password });
     if (error) {
-      setError("Email ou mot de passe incorrect.");
+      setError(error.message.toLowerCase().includes("confirm")
+        ? "Veuillez confirmer votre adresse email avant de vous connecter."
+        : "Email ou mot de passe incorrect.");
       setLoading(false);
     } else {
       router.push("/");
