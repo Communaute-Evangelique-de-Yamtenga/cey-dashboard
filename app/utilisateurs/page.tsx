@@ -13,8 +13,8 @@ import {
 
 const API = process.env.NEXT_PUBLIC_CEY_WEBSITE_URL ?? "http://localhost:3000";
 
-interface AdminUser { id: string; email: string; role: string; status?: "actif" | "en_attente"; created_at: string; }
-interface PendingRoleChange { id: string; email: string; role: AdminRole; }
+interface AdminUser { id: string; email: string; username?: string; role: string; status?: "actif" | "en_attente"; created_at: string; }
+interface PendingRoleChange { id: string; username: string; role: AdminRole; }
 
 export default function UtilisateursPage() {
   const access = useAccess();
@@ -110,6 +110,7 @@ export default function UtilisateursPage() {
     });
     if (error) {
       setDeleteError("Mot de passe incorrect.");
+      setDeletePassword("");
       setDeletePasswordLoading(false);
       return;
     }
@@ -123,7 +124,7 @@ export default function UtilisateursPage() {
     await adminFetch(`${API}/api/admin/utilisateurs`, {
       method: "DELETE",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id: pendingDelete.id }),
+      body: JSON.stringify({ id: pendingDelete.id, password: deletePassword }),
     });
     setPendingDelete(null);
     setDeleteLoading(false);
@@ -135,7 +136,7 @@ export default function UtilisateursPage() {
     if (!user) return;
     setReauthPassword("");
     setReauthError("");
-    setPendingRoleChange({ id, email: user.email, role: nextRole });
+    setPendingRoleChange({ id, username: user.username || user.email.split("@")[0], role: nextRole });
   }
 
   async function confirmRoleChange(event: React.FormEvent) {
@@ -151,6 +152,7 @@ export default function UtilisateursPage() {
     });
     if (authError) {
       setReauthError("Mot de passe incorrect.");
+      setReauthPassword("");
       setReauthLoading(false);
       return;
     }
@@ -159,7 +161,11 @@ export default function UtilisateursPage() {
     const res = await adminFetch(`${API}/api/admin/utilisateurs`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id: pendingRoleChange.id, role: pendingRoleChange.role }),
+      body: JSON.stringify({
+        id: pendingRoleChange.id,
+        role: pendingRoleChange.role,
+        password: reauthPassword,
+      }),
     });
     const data = await res.json();
     if (data.error) {
@@ -248,7 +254,7 @@ export default function UtilisateursPage() {
           <div className="bg-[var(--bg-surface)] p-8 rounded-2xl shadow-2xl max-w-sm w-full border border-[var(--border-medium)]">
             <h2 className="text-lg font-semibold text-[var(--text-primary)] mb-2">Confirmer le changement</h2>
             <p className="text-sm text-[var(--text-muted)] mb-5">
-              Entrez le mot de passe de votre compte pour modifier le rôle de {pendingRoleChange.email}.
+              Entrez le mot de passe de votre compte pour modifier le rôle de {pendingRoleChange.username}.
             </p>
             <form onSubmit={confirmRoleChange} className="space-y-4">
               <input
