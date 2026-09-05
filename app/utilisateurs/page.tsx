@@ -34,6 +34,8 @@ export default function UtilisateursPage() {
   const [deleteError, setDeleteError] = useState("");
   const [deletePasswordLoading, setDeletePasswordLoading] = useState(false);
   const [deleteLoading, setDeleteLoading] = useState(false);
+  const [actionNotice, setActionNotice] = useState("");
+  const [actionError, setActionError] = useState("");
   const availableRoles = creatableRoles(access.role);
 
   const load = async () => {
@@ -121,13 +123,22 @@ export default function UtilisateursPage() {
   async function confirmDelete() {
     if (!pendingDelete || !access.canDeleteUsers) return;
     setDeleteLoading(true);
-    await adminFetch(`${API}/api/admin/utilisateurs`, {
+    setActionNotice("");
+    setActionError("");
+    const res = await adminFetch(`${API}/api/admin/utilisateurs`, {
       method: "DELETE",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ id: pendingDelete.id, password: deletePassword }),
     });
+    const data = await res.json();
+    if (data.error || !res.ok) {
+      setActionError(data.error || "La suppression du compte a échoué.");
+      setDeleteLoading(false);
+      return;
+    }
     setPendingDelete(null);
     setDeleteLoading(false);
+    setActionNotice("Le compte a été supprimé.");
     await load();
   }
 
@@ -158,6 +169,8 @@ export default function UtilisateursPage() {
     }
 
     setError("");
+    setActionNotice("");
+    setActionError("");
     const res = await adminFetch(`${API}/api/admin/utilisateurs`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
@@ -168,13 +181,14 @@ export default function UtilisateursPage() {
       }),
     });
     const data = await res.json();
-    if (data.error) {
+    if (data.error || !res.ok) {
       setReauthError(data.error);
       setReauthLoading(false);
       return;
     }
     setPendingRoleChange(null);
     setReauthLoading(false);
+    setActionNotice("Le rôle a été mis à jour.");
     await load();
   }
 
@@ -198,6 +212,8 @@ export default function UtilisateursPage() {
           <button type="submit" disabled={loading} className="bg-[var(--accent-purple)] text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-[var(--accent-hover)] transition-colors disabled:opacity-50">{loading ? "Création..." : "Créer"}</button>
           <p className="text-xs text-[var(--text-muted)] col-span-2">{ROLE_DESCRIPTIONS[role]}</p>
           {error && <p className="text-sm text-[#f87171] col-span-2">{error}</p>}
+          {actionNotice && <p className="text-sm text-[#4ade80] col-span-2">{actionNotice}</p>}
+          {actionError && <p className="text-sm text-[#f87171] col-span-2">{actionError}</p>}
         </form>
       </div>
       <div className="content-card !p-0 divide-y divide-[var(--border-subtle)] overflow-hidden">
