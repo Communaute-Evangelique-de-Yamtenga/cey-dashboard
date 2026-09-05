@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { adminFetch } from "@/lib/api";
+import { useAccess } from "@/lib/access";
 
 const API = process.env.NEXT_PUBLIC_CEY_WEBSITE_URL ?? "http://localhost:3000";
 
@@ -8,6 +9,7 @@ interface Localisation { id: string; label: string; type: "principal" | "annexe"
 const empty = { label: "", type: "annexe" as "principal" | "annexe", iframe_url: "", adresse: "", ordre: 1 };
 
 export default function LocalisationPage() {
+  const { canWrite, canDeleteContent } = useAccess();
   const [items, setItems] = useState<Localisation[]>([]);
   const [form, setForm] = useState(empty);
   const [editing, setEditing] = useState<string | null>(null);
@@ -52,7 +54,7 @@ export default function LocalisationPage() {
       <h1 className="page-title">Localisation</h1>
 
       {/* Formulaire */}
-      <div className="content-card">
+      {canWrite && <div className="content-card">
         <h2 className="font-semibold text-[var(--text-primary)] mb-4">{editing ? "Modifier" : "Ajouter une localisation"}</h2>
         <form onSubmit={handleSubmit} className="grid grid-cols-2 gap-3">
           <div>
@@ -85,7 +87,7 @@ export default function LocalisationPage() {
             {editing && <button type="button" onClick={() => { setEditing(null); setForm(empty); }} className="px-4 py-2 rounded-lg text-sm border border-[var(--border-subtle)] text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] transition-colors">Annuler</button>}
           </div>
         </form>
-      </div>
+      </div>}
 
       {/* Temple principal */}
       {principal && (
@@ -96,8 +98,8 @@ export default function LocalisationPage() {
               {principal.adresse && <p className="text-xs text-[var(--text-secondary)]">{principal.adresse}</p>}
             </div>
             <div className="flex gap-2">
-              <button onClick={() => startEdit(principal)} className="text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors">Modifier</button>
-              <button onClick={() => handleDelete(principal.id)} className="text-xs text-[#f87171] hover:text-[#fca5a5] transition-colors">Supprimer</button>
+              {canWrite && <button onClick={() => startEdit(principal)} className="text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors">Modifier</button>}
+              {canDeleteContent && <button onClick={() => handleDelete(principal.id)} className="text-xs text-[#f87171] hover:text-[#fca5a5] transition-colors">Supprimer</button>}
             </div>
           </div>
           <iframe src={principal.iframe_url} className="w-full h-52 rounded-lg border border-[var(--border-subtle)]" style={{ border: 0 }} loading="lazy" />
@@ -117,8 +119,8 @@ export default function LocalisationPage() {
                     {a.adresse && <p className="text-xs text-[var(--text-secondary)]">{a.adresse}</p>}
                   </div>
                   <div className="flex gap-2">
-                    <button onClick={() => startEdit(a)} className="text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors">Modifier</button>
-                    <button onClick={() => handleDelete(a.id)} className="text-xs text-[#f87171] hover:text-[#fca5a5] transition-colors">Supprimer</button>
+                    {canWrite && <button onClick={() => startEdit(a)} className="text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors">Modifier</button>}
+                    {canDeleteContent && <button onClick={() => handleDelete(a.id)} className="text-xs text-[#f87171] hover:text-[#fca5a5] transition-colors">Supprimer</button>}
                   </div>
                 </div>
                 <iframe src={a.iframe_url} className="w-full h-32 rounded-lg border border-[var(--border-subtle)]" style={{ border: 0 }} loading="lazy" />

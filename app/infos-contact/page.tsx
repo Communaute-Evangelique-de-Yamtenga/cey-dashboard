@@ -1,12 +1,14 @@
 "use client";
 import { useEffect, useState } from "react";
 import { adminFetch } from "@/lib/api";
+import { useAccess } from "@/lib/access";
 
 const API = process.env.NEXT_PUBLIC_CEY_WEBSITE_URL ?? "http://localhost:3000";
 
 interface InfosContact { id: string; adresse: string; telephone: string; horaires: string; facebook: string; youtube: string; tiktok: string; }
 
 export default function InfosContactPage() {
+  const { canWrite } = useAccess();
   const [infos, setInfos] = useState<InfosContact | null>(null);
   const [form, setForm] = useState({ adresse: "", telephone: "", horaires: "", facebook: "", youtube: "", tiktok: "" });
   const [saving, setSaving] = useState(false);
@@ -36,7 +38,7 @@ export default function InfosContactPage() {
         <form onSubmit={handleSave} className="space-y-4">
           <div>
             <label className="block text-xs text-[var(--text-secondary)] mb-1">Adresse — affichée sur la page Contact</label>
-            <input value={form.adresse} onChange={(e) => setForm({ ...form, adresse: e.target.value })} placeholder="Ex: Temple principal — quartier Yamtenga, Ouagadougou" className="w-full bg-[var(--bg-input)] border border-[var(--border-subtle)] text-[var(--text-primary)] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[var(--accent-purple)] transition-colors" />
+            <input value={form.adresse} onChange={(e) => setForm({ ...form, adresse: e.target.value })} placeholder="Ex: Temple principal — quartier Yamtenga, Ouagadougou" readOnly={!canWrite} className="w-full bg-[var(--bg-input)] border border-[var(--border-subtle)] text-[var(--text-primary)] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[var(--accent-purple)] transition-colors" />
           </div>
           <div>
             <label className="block text-xs text-[var(--text-secondary)] mb-1">Téléphone</label>
@@ -58,9 +60,11 @@ export default function InfosContactPage() {
             <label className="block text-xs text-[var(--text-secondary)] mb-1">Lien TikTok</label>
             <input value={form.tiktok} onChange={(e) => setForm({ ...form, tiktok: e.target.value })} placeholder="https://www.tiktok.com/..." className="w-full bg-[var(--bg-input)] border border-[var(--border-subtle)] text-[var(--text-primary)] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[var(--accent-purple)] transition-colors" />
           </div>
+          {canWrite && (
           <button type="submit" disabled={saving} className="bg-[var(--accent-purple)] text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-[var(--accent-hover)] transition-colors disabled:opacity-50">
             {saving ? "Sauvegarde..." : saved ? "Sauvegardé ✓" : "Sauvegarder"}
           </button>
+          )}
         </form>
       </div>
     </div>

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { adminFetch } from "@/lib/api";
+import { AccessProvider, useAccess } from "@/lib/access";
 import { Geist } from "next/font/google";
 import "./globals.css";
 
@@ -26,7 +27,30 @@ const nav = [
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
+
+  if (pathname === "/login") {
+    return (
+      <html lang="fr" className={geist.variable}>
+        <body>{children}</body>
+      </html>
+    );
+  }
+
+  return (
+    <html lang="fr" className={geist.variable}>
+      <body>
+        <AccessProvider>
+          <AppShell>{children}</AppShell>
+        </AccessProvider>
+      </body>
+    </html>
+  );
+}
+
+function AppShell({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname();
   const router = useRouter();
+  const access = useAccess();
   const [searchQuery, setSearchQuery] = useState("");
   const [searchFocused, setSearchFocused] = useState(false);
   const [selectedIndex, setSelectedIndex] = useState(0);
@@ -165,9 +189,17 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
+  const visibleNav = nav.filter((item) => item.href !== "/utilisateurs" || access.canManageUsers);
+
+  useEffect(() => {
+    if (access.ready && !access.canManageUsers && pathname === "/utilisateurs") {
+      router.replace("/");
+    }
+  }, [access.ready, access.canManageUsers, pathname, router]);
+
   // Filter nav items based on search query
   const filteredNav = searchQuery.trim()
-    ? nav.filter((item) => {
+    ? visibleNav.filter((item) => {
         const q = searchQuery.toLowerCase();
         return (
           item.label.toLowerCase().includes(q) ||
@@ -232,14 +264,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     }
   }
 
-  if (pathname === "/login") {
-    return (
-      <html lang="fr" className={geist.variable}>
-        <body>{children}</body>
-      </html>
-    );
-  }
-
   async function handleLogout() {
     const supabase = createClient();
     await supabase.auth.signOut();
@@ -247,8 +271,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   }
 
   return (
-    <html lang="fr" className={geist.variable}>
-      <body>
+    <>
         <div className="layout-shell">
           {/* ── Sidebar ── */}
           <aside className="sidebar">
@@ -257,7 +280,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               <span className="sidebar-title">CEY Admin</span>
             </div>
             <nav className="sidebar-nav">
-              {nav.map((item) => (
+              {visibleNav.map((item) => (
                 <Link
                   key={item.href}
                   href={item.href}
@@ -369,6 +392,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                       <div className="p-4 border-b border-[var(--border-subtle)] bg-[var(--bg-card)]">
                         <p className="text-sm font-semibold text-[var(--text-primary)]">{userName}</p>
                         <p className="text-xs text-[var(--text-muted)] truncate mt-0.5">{userEmail || "admin@cey.com"}</p>
+                        <p className="text-[11px] text-[var(--text-secondary)] mt-1">{access.label}</p>
                       </div>
                       <div className="p-2">
                         <button 
@@ -390,6 +414,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
 
             {/* ── Page Content ── */}
             <div className="main-content-inner">
+              {access.ready && access.role === "lecteur" && (
+                <p className="text-xs text-[var(--text-muted)] mb-4">Mode lecture : vous pouvez consulter le contenu, sans le modifier.</p>
+              )}
+              {access.ready && access.role === "editeur" && (
+                <p className="text-xs text-[var(--text-muted)] mb-4">Mode éditeur : vous pouvez écrire et mettre à jour, sans supprimer ni gérer les comptes.</p>
+              )}
               {children}
             </div>
           </div>
@@ -427,7 +457,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             </div>
           </div>
         )}
-      </body>
-    </html>
+    </>
   );
 }

@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { adminFetch } from "@/lib/api";
+import { useAccess } from "@/lib/access";
 
 const API = process.env.NEXT_PUBLIC_CEY_WEBSITE_URL ?? "http://localhost:3000";
 
@@ -8,6 +9,7 @@ interface ProgramItem { id: string; day: string; title: string; hours: string; o
 const empty = { day: "", title: "", hours: "", ordre: 1 };
 
 export default function ProgrammePage() {
+  const { canWrite, canDeleteContent } = useAccess();
   const [items, setItems] = useState<ProgramItem[]>([]);
   const [form, setForm] = useState(empty);
   const [editing, setEditing] = useState<string | null>(null);
@@ -47,7 +49,7 @@ export default function ProgrammePage() {
   return (
     <div className="animate-fade-in">
       <h1 className="page-title mb-6">Programme hebdomadaire</h1>
-      <div className="content-card mb-6">
+      {canWrite && <div className="content-card mb-6">
         <h2 className="font-semibold text-[var(--text-primary)] mb-3">{editing ? "Modifier" : "Ajouter un créneau"}</h2>
         <form onSubmit={handleSubmit} className="grid grid-cols-2 gap-3">
           <input value={form.day} onChange={(e) => setForm({ ...form, day: e.target.value })} placeholder="Jour (ex: MARDI)" required className="bg-[var(--bg-input)] border border-[var(--border-subtle)] text-[var(--text-primary)] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[var(--accent-purple)] transition-colors" />
@@ -62,7 +64,7 @@ export default function ProgrammePage() {
             {editing && <button type="button" onClick={() => { setEditing(null); setForm(empty); }} className="px-4 py-2 rounded-lg text-sm border border-[var(--border-subtle)] text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] transition-colors">Annuler</button>}
           </div>
         </form>
-      </div>
+      </div>}
       <div className="content-card !p-0 divide-y divide-[var(--border-subtle)] overflow-hidden">
         {items.length === 0 && <p className="text-sm text-[var(--text-muted)] p-5">Aucun créneau.</p>}
         {items.map((item) => (
@@ -73,8 +75,8 @@ export default function ProgrammePage() {
               <p className="text-xs text-[var(--text-secondary)]">{item.hours}</p>
             </div>
             <div className="flex gap-2">
-              <button onClick={() => startEdit(item)} className="text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors">Modifier</button>
-              <button onClick={() => handleDelete(item.id)} className="text-xs text-[#f87171] hover:text-[#fca5a5] transition-colors">Supprimer</button>
+              {canWrite && <button onClick={() => startEdit(item)} className="text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors">Modifier</button>}
+              {canDeleteContent && <button onClick={() => handleDelete(item.id)} className="text-xs text-[#f87171] hover:text-[#fca5a5] transition-colors">Supprimer</button>}
             </div>
           </div>
         ))}

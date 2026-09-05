@@ -1,12 +1,14 @@
 "use client";
 import { useEffect, useState } from "react";
 import { adminFetch } from "@/lib/api";
+import { useAccess } from "@/lib/access";
 
 const API = process.env.NEXT_PUBLIC_CEY_WEBSITE_URL ?? "http://localhost:3000";
 
 interface Annonce { id: string; text: string; date: string; active: boolean; }
 
 export default function AnnoncesPage() {
+  const { canWrite, canDeleteContent } = useAccess();
   const [annonces, setAnnonces] = useState<Annonce[]>([]);
   const [text, setText] = useState("");
   const [loading, setLoading] = useState(false);
@@ -44,7 +46,7 @@ export default function AnnoncesPage() {
   return (
     <div className="animate-fade-in">
       <h1 className="page-title">Annonces</h1>
-      <div className="content-card mb-6">
+      {canWrite && <div className="content-card mb-6">
         <h2 className="font-semibold text-[var(--text-primary)] mb-3">Nouvelle annonce</h2>
         <form onSubmit={handleAdd} className="flex gap-3">
           <textarea
@@ -58,7 +60,7 @@ export default function AnnoncesPage() {
             Publier
           </button>
         </form>
-      </div>
+      </div>}
       <div className="content-card !p-0 divide-y divide-[var(--border-subtle)] overflow-hidden">
         {annonces.length === 0 && <p className="text-sm text-[var(--text-muted)] p-5">Aucune annonce pour le moment.</p>}
         {annonces.map((a) => (
@@ -67,7 +69,7 @@ export default function AnnoncesPage() {
               <p className="text-sm text-[var(--text-primary)]">{a.text}</p>
               <p className="text-xs text-[var(--text-secondary)] mt-1">{a.date}</p>
             </div>
-            <button onClick={() => handleDelete(a.id)} className="text-xs text-[#f87171] hover:text-[#fca5a5] transition-colors shrink-0">Supprimer</button>
+            {canDeleteContent && <button onClick={() => handleDelete(a.id)} className="text-xs text-[#f87171] hover:text-[#fca5a5] transition-colors shrink-0">Supprimer</button>}
           </div>
         ))}
       </div>

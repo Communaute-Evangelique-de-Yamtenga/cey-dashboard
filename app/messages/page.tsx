@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { adminFetch } from "@/lib/api";
+import { useAccess } from "@/lib/access";
 
 interface Message {
   id: string;
@@ -12,6 +13,7 @@ interface Message {
 }
 
 export default function MessagesPage() {
+  const { canWrite, canDeleteContent } = useAccess();
   const [messages, setMessages] = useState<Message[]>([]);
   const [selected, setSelected] = useState<Message | null>(null);
 
@@ -71,7 +73,7 @@ export default function MessagesPage() {
               key={m.id}
               onClick={() => {
                 setSelected(m);
-                if (!m.lu) handleMarkLu(m.id, true);
+                if (canWrite && !m.lu) handleMarkLu(m.id, true);
               }}
               className={`p-4 cursor-pointer hover:bg-[var(--bg-surface-hover)] transition-colors ${
                 selected?.id === m.id ? "bg-[var(--bg-surface-hover)] border-l-2 border-l-[var(--accent-purple)]" : "border-l-2 border-l-transparent"
@@ -114,18 +116,22 @@ export default function MessagesPage() {
                 </p>
               </div>
               <div className="flex gap-2">
+                {canWrite && (
                 <button
                   onClick={() => handleMarkLu(selected.id, !selected.lu)}
                   className="text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors"
                 >
                   {selected.lu ? "Marquer non lu" : "Marquer lu"}
                 </button>
+                )}
+                {canDeleteContent && (
                 <button
                   onClick={() => handleDelete(selected.id)}
                   className="text-xs text-[#f87171] hover:text-[#fca5a5] transition-colors"
                 >
                   Supprimer
                 </button>
+                )}
               </div>
             </div>
             <div className="bg-[var(--bg-input)] rounded-lg p-4 border border-[var(--border-subtle)]">

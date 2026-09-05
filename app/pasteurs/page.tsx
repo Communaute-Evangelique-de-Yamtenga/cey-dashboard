@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState, useRef } from "react";
 import { adminFetch } from "@/lib/api";
+import { useAccess } from "@/lib/access";
 
 const API = process.env.NEXT_PUBLIC_CEY_WEBSITE_URL ?? "http://localhost:3000";
 
@@ -8,6 +9,7 @@ interface Pasteur { id: string; name: string; role: string; description: string;
 const empty = { name: "", role: "", description: "", photo: "" };
 
 export default function PasteursPage() {
+  const { canWrite, canDeleteContent } = useAccess();
   const [items, setItems] = useState<Pasteur[]>([]);
   const [form, setForm] = useState(empty);
   const [editing, setEditing] = useState<string | null>(null);
@@ -62,7 +64,7 @@ export default function PasteursPage() {
   return (
     <div className="animate-fade-in">
       <h1 className="page-title">Pasteurs</h1>
-      <div className="content-card mb-6">
+      {canWrite && <div className="content-card mb-6">
         <h2 className="font-semibold text-[var(--text-primary)] mb-3">{editing ? "Modifier le pasteur" : "Ajouter un pasteur"}</h2>
         <form onSubmit={handleSubmit} className="grid grid-cols-2 gap-3">
           <input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="Nom complet" required className="bg-[var(--bg-input)] border border-[var(--border-subtle)] text-[var(--text-primary)] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[var(--accent-purple)] transition-colors" />
@@ -78,7 +80,7 @@ export default function PasteursPage() {
             {editing && <button type="button" onClick={() => { setEditing(null); setForm(empty); }} className="px-4 py-2 rounded-lg text-sm border border-[var(--border-subtle)] text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] transition-colors">Annuler</button>}
           </div>
         </form>
-      </div>
+      </div>}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
         {items.map((p) => (
           <div key={p.id} className="content-card !p-4 flex gap-3 hover:bg-[var(--bg-surface-hover)] transition-colors">
@@ -87,8 +89,8 @@ export default function PasteursPage() {
               <p className="text-sm font-medium text-[var(--text-primary)] truncate">{p.name}</p>
               <p className="text-xs text-[var(--text-secondary)]">{p.role}</p>
               <div className="flex gap-2 mt-2">
-                <button onClick={() => startEdit(p)} className="text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors">Modifier</button>
-                <button onClick={() => handleDelete(p.id)} className="text-xs text-[#f87171] hover:text-[#fca5a5] transition-colors">Supprimer</button>
+                {canWrite && <button onClick={() => startEdit(p)} className="text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors">Modifier</button>}
+                {canDeleteContent && <button onClick={() => handleDelete(p.id)} className="text-xs text-[#f87171] hover:text-[#fca5a5] transition-colors">Supprimer</button>}
               </div>
             </div>
           </div>

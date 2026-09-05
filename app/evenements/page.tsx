@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { adminFetch } from "@/lib/api";
+import { useAccess } from "@/lib/access";
 
 const API = process.env.NEXT_PUBLIC_CEY_WEBSITE_URL ?? "http://localhost:3000";
 
@@ -8,6 +9,7 @@ interface Evenement { id: string; title: string; description: string; date: stri
 const empty = { title: "", description: "", date: "", tag: "", tag_accent: "blue" };
 
 export default function EvenementsPage() {
+  const { canWrite, canDeleteContent } = useAccess();
   const [items, setItems] = useState<Evenement[]>([]);
   const [form, setForm] = useState(empty);
   const [editing, setEditing] = useState<string | null>(null);
@@ -47,7 +49,7 @@ export default function EvenementsPage() {
   return (
     <div className="animate-fade-in">
       <h1 className="page-title">Événements</h1>
-      <div className="content-card mb-6">
+      {canWrite && <div className="content-card mb-6">
         <h2 className="font-semibold text-[var(--text-primary)] mb-3">{editing ? "Modifier l'événement" : "Nouvel événement"}</h2>
         <form onSubmit={handleSubmit} className="grid grid-cols-2 gap-3">
           <input value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="Titre" required className="bg-[var(--bg-input)] border border-[var(--border-subtle)] text-[var(--text-primary)] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[var(--accent-purple)] col-span-2 transition-colors" />
@@ -64,7 +66,7 @@ export default function EvenementsPage() {
             {editing && <button type="button" onClick={() => { setEditing(null); setForm(empty); }} className="px-4 py-2 rounded-lg text-sm border border-[var(--border-subtle)] text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] transition-colors">Annuler</button>}
           </div>
         </form>
-      </div>
+      </div>}
       <div className="content-card !p-0 divide-y divide-[var(--border-subtle)] overflow-hidden">
         {items.length === 0 && <p className="text-sm text-[var(--text-muted)] p-5">Aucun événement.</p>}
         {items.map((item) => (
@@ -74,8 +76,8 @@ export default function EvenementsPage() {
               <p className="text-xs text-[var(--text-secondary)]">{item.date} · {item.tag}</p>
             </div>
             <div className="flex gap-2">
-              <button onClick={() => startEdit(item)} className="text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors">Modifier</button>
-              <button onClick={() => handleDelete(item.id)} className="text-xs text-[#f87171] hover:text-[#fca5a5] transition-colors">Supprimer</button>
+              {canWrite && <button onClick={() => startEdit(item)} className="text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors">Modifier</button>}
+              {canDeleteContent && <button onClick={() => handleDelete(item.id)} className="text-xs text-[#f87171] hover:text-[#fca5a5] transition-colors">Supprimer</button>}
             </div>
           </div>
         ))}

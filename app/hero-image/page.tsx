@@ -1,12 +1,14 @@
 "use client";
 import { useEffect, useState, useRef } from "react";
 import { adminFetch } from "@/lib/api";
+import { useAccess } from "@/lib/access";
 
 const API = process.env.NEXT_PUBLIC_CEY_WEBSITE_URL ?? "http://localhost:3000";
 
 interface HeroImage { id: string; url: string; caption: string; }
 
 export default function HeroImagePage() {
+  const { canWrite, canDeleteContent } = useAccess();
   const [heroImage, setHeroImage] = useState<HeroImage | null>(null);
   const [caption, setCaption] = useState("");
   const [uploading, setUploading] = useState(false);
@@ -66,6 +68,8 @@ export default function HeroImagePage() {
             <h2 className="font-semibold text-[var(--text-primary)]">Image principale (Hero)</h2>
             <p className="text-xs text-[var(--text-secondary)] mt-0.5">Affichée en haut de la page d'accueil — 1 seule image</p>
           </div>
+          {canWrite && (
+          <>
           <input ref={fileRef} type="file" accept="image/*" onChange={handleUpload} className="hidden" />
           <button
             onClick={() => fileRef.current?.click()}
@@ -74,17 +78,22 @@ export default function HeroImagePage() {
           >
             {uploading ? "Upload..." : heroImage ? "Remplacer" : "+ Ajouter"}
           </button>
+          </>
+          )}
         </div>
 
         {heroImage ? (
           <div className="space-y-3">
             <div className="relative group w-full max-w-lg">
               <img src={heroImage.url} alt={heroImage.caption || "Image à la une"} className="w-full h-60 object-cover rounded-lg border border-[var(--border-subtle)]" />
+              {canDeleteContent && (
               <button
                 onClick={handleDelete}
                 className="absolute top-2 right-2 bg-[#f87171] hover:bg-[#ef4444] text-white rounded-full w-6 h-6 text-xs hidden group-hover:flex items-center justify-center transition-colors shadow-lg"
               >×</button>
+              )}
             </div>
+            {canWrite && (
             <div className="flex gap-2 max-w-lg">
               <input
                 value={caption}
@@ -96,6 +105,7 @@ export default function HeroImagePage() {
                 Sauvegarder
               </button>
             </div>
+            )}
           </div>
         ) : (
           <div className="w-full max-w-lg h-60 rounded-lg bg-[var(--bg-input)] border-2 border-dashed border-[var(--border-subtle)] flex items-center justify-center text-sm text-[var(--text-muted)]">

@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState, useRef } from "react";
 import { adminFetch } from "@/lib/api";
+import { useAccess } from "@/lib/access";
 
 const API = process.env.NEXT_PUBLIC_CEY_WEBSITE_URL ?? "http://localhost:3000";
 
@@ -8,6 +9,7 @@ interface TempleImage { id: string; url: string; caption: string; }
 interface ChantierPhoto { id: string; url: string; caption: string; ordre: number; }
 
 export default function ConstructionPage() {
+  const { canWrite, canDeleteContent } = useAccess();
   const [templeImg, setTempleImg] = useState<TempleImage | null>(null);
   const [chantierPhotos, setChantierPhotos] = useState<ChantierPhoto[]>([]);
   const [uploading, setUploading] = useState<"temple" | "chantier" | null>(null);
@@ -85,15 +87,19 @@ export default function ConstructionPage() {
             <h2 className="font-semibold text-[var(--text-primary)]">Image du nouveau temple</h2>
             <p className="text-xs text-[var(--text-secondary)] mt-0.5">Affichée sur la page d'accueil — 1 seule image</p>
           </div>
+          {canWrite && (
+          <>
           <input ref={templeRef} type="file" accept="image/*" onChange={handleTempleUpload} className="hidden" />
           <button onClick={() => templeRef.current?.click()} disabled={uploading === "temple"} className="bg-[var(--accent-purple)] text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-[var(--accent-hover)] transition-colors disabled:opacity-50">
             {uploading === "temple" ? "Upload..." : templeImg ? "Remplacer" : "+ Ajouter"}
           </button>
+          </>
+          )}
         </div>
         {templeImg ? (
           <div className="relative group w-full max-w-md">
             <img src={templeImg.url} alt="temple" className="w-full h-52 object-cover rounded-lg border border-[var(--border-subtle)]" />
-            <button onClick={handleTempleDelete} className="absolute top-2 right-2 bg-[#f87171] hover:bg-[#ef4444] text-white rounded-full w-6 h-6 text-xs hidden group-hover:flex items-center justify-center transition-colors shadow-lg">×</button>
+            {canDeleteContent && <button onClick={handleTempleDelete} className="absolute top-2 right-2 bg-[#f87171] hover:bg-[#ef4444] text-white rounded-full w-6 h-6 text-xs hidden group-hover:flex items-center justify-center transition-colors shadow-lg">×</button>}
           </div>
         ) : (
           <div className="w-full max-w-md h-52 rounded-lg bg-[var(--bg-input)] border-2 border-dashed border-[var(--border-subtle)] flex items-center justify-center text-sm text-[var(--text-muted)]">Aucune image</div>
@@ -106,10 +112,14 @@ export default function ConstructionPage() {
             <h2 className="font-semibold text-[var(--text-primary)]">Photos du chantier</h2>
             <p className="text-xs text-[var(--text-secondary)] mt-0.5">Affichées sur la page Projet — plusieurs photos possibles</p>
           </div>
+          {canWrite && (
+          <>
           <input ref={chantierRef} type="file" accept="image/*" multiple onChange={handleChantierUpload} className="hidden" />
           <button onClick={() => chantierRef.current?.click()} disabled={uploading === "chantier"} className="bg-[var(--accent-purple)] text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-[var(--accent-hover)] transition-colors disabled:opacity-50">
             {uploading === "chantier" ? "Upload..." : "+ Ajouter des photos"}
           </button>
+          </>
+          )}
         </div>
         {chantierPhotos.length === 0 ? (
           <p className="text-sm text-[var(--text-muted)]">Aucune photo du chantier.</p>
@@ -118,14 +128,14 @@ export default function ConstructionPage() {
             {chantierPhotos.map((p) => (
               <div key={p.id} className="group relative">
                 <img src={p.url} alt={p.caption} className="w-full h-28 object-cover rounded-lg border border-[var(--border-subtle)]" />
-                <button onClick={() => handleChantierDelete(p.id)} className="absolute top-1.5 right-1.5 bg-[#f87171] hover:bg-[#ef4444] text-white rounded-full w-5 h-5 text-xs hidden group-hover:flex items-center justify-center transition-colors shadow-lg">×</button>
-                {editingCaption?.id === p.id ? (
+                {canDeleteContent && <button onClick={() => handleChantierDelete(p.id)} className="absolute top-1.5 right-1.5 bg-[#f87171] hover:bg-[#ef4444] text-white rounded-full w-5 h-5 text-xs hidden group-hover:flex items-center justify-center transition-colors shadow-lg">×</button>}
+                {canWrite && editingCaption?.id === p.id ? (
                   <div className="mt-1 flex gap-1">
                     <input value={editingCaption.caption} onChange={(e) => setEditingCaption({ id: p.id, caption: e.target.value })} className="flex-1 border border-[var(--border-subtle)] bg-[var(--bg-input)] text-[var(--text-primary)] rounded px-2 py-1 text-xs focus:outline-none focus:border-[var(--accent-purple)] transition-colors" />
                     <button onClick={() => saveCaption(p.id, editingCaption.caption)} className="text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] font-medium transition-colors">✓</button>
                   </div>
                 ) : (
-                  <p onClick={() => setEditingCaption({ id: p.id, caption: p.caption ?? "" })} className="mt-1 text-xs text-[var(--text-secondary)] truncate cursor-pointer hover:text-[var(--text-primary)] transition-colors">{p.caption || "Ajouter une légende..."}</p>
+                  <p onClick={() => canWrite && setEditingCaption({ id: p.id, caption: p.caption ?? "" })} className={`mt-1 text-xs text-[var(--text-secondary)] truncate ${canWrite ? "cursor-pointer hover:text-[var(--text-primary)]" : ""} transition-colors`}>{p.caption || (canWrite ? "Ajouter une légende..." : "")}</p>
                 )}
               </div>
             ))}
