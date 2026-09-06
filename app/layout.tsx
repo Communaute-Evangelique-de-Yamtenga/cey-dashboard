@@ -4,7 +4,6 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import type { Session } from "@supabase/supabase-js";
-import Image from "next/image";
 import { adminFetch } from "@/lib/api";
 import { AccessProvider, useAccess } from "@/lib/access";
 import { Geist } from "next/font/google";
@@ -367,7 +366,7 @@ function AppShell({ children }: { children: React.ReactNode }) {
           {/* ── Sidebar ── */}
           <aside className="sidebar">
             <div className="sidebar-header">
-              <Image src="/icones/CEY.jpg" alt="Logo CEY" width={48} height={48} className="sidebar-logo w-12 h-12 rounded-full object-cover p-0" />
+              <img src="/icones/CEY.jpg" alt="Logo CEY" className="sidebar-logo w-12 h-12 rounded-full object-cover p-0" />
               <span className="sidebar-title">CEY Admin</span>
             </div>
             <nav className="sidebar-nav">
@@ -378,7 +377,7 @@ function AppShell({ children }: { children: React.ReactNode }) {
                   className={`sidebar-link ${pathname === item.href ? "active" : ""}`}
                 >
                   <span className="sidebar-link-icon flex items-center justify-center">
-                    <Image src={item.icon} alt="" width={36} height={36} className="w-9 h-9 object-contain" />
+                    <img src={item.icon} alt="" className="w-9 h-9 object-contain" />
                   </span>
                   <span>{item.label}</span>
                 </Link>
@@ -387,7 +386,7 @@ function AppShell({ children }: { children: React.ReactNode }) {
             <div className="sidebar-footer">
               <button onClick={handleLogout} className="sidebar-logout">
                 <span className="sidebar-link-icon flex items-center justify-center">
-                  <Image src="/icones/déconnexion.png" alt="" width={36} height={36} className="w-9 h-9 object-contain" />
+                  <img src="/icones/déconnexion.png" alt="" className="w-9 h-9 object-contain" />
                 </span>
                 <span>Déconnexion</span>
               </button>
@@ -401,7 +400,7 @@ function AppShell({ children }: { children: React.ReactNode }) {
               {/* ── Smart Search ── */}
               <div className="topbar-search" ref={searchRef}>
                 <span className="topbar-search-icon flex items-center justify-center">
-                  <Image src="/icones/recherche.png" alt="" width={20} height={20} className="w-5 h-5 object-contain opacity-50" />
+                  <img src="/icones/recherche.png" alt="" className="w-5 h-5 object-contain opacity-50" />
                 </span>
                 <input
                   ref={inputRef}
@@ -442,7 +441,7 @@ function AppShell({ children }: { children: React.ReactNode }) {
                             onMouseEnter={() => setSelectedIndex(index)}
                           >
                             <div className="search-result-icon">
-                              <Image src={item.icon} alt="" width={20} height={20} className="w-5 h-5 object-contain" />
+                              <img src={item.icon} alt="" className="w-5 h-5 object-contain" />
                             </div>
                             <div className="search-result-text">
                               <span className="search-result-label">{item.label}</span>
@@ -462,7 +461,7 @@ function AppShell({ children }: { children: React.ReactNode }) {
               <div className="topbar-right">
                 <button className="topbar-notification" title="Notifications" onClick={() => router.push("/messages")}>
                   <div className="relative inline-flex">
-                    <Image src="/icones/notification.png" alt="Notifications" width={32} height={32} className="w-8 h-8 object-contain" />
+                    <img src="/icones/notification.png" alt="Notifications" className="w-8 h-8 object-contain" />
                     {showBadge && unreadCount > 0 && (
                       <span className="absolute -top-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full bg-red-500 text-[10px] font-bold text-white shadow-sm ring-2 ring-[var(--bg-surface)]">
                         {unreadCount > 99 ? '99+' : unreadCount}
@@ -475,7 +474,7 @@ function AppShell({ children }: { children: React.ReactNode }) {
                     className="topbar-user flex items-center gap-2 cursor-pointer border-none bg-transparent"
                     onClick={() => setUserMenuOpen(!userMenuOpen)}
                   >
-                    <Image src="/icones/utilisateur.png" alt="" width={32} height={32} className="w-8 h-8 object-contain" />
+                    <img src="/icones/utilisateur.png" alt="" className="w-8 h-8 object-contain" />
                     <span className="topbar-user-name">{userName}</span>
                     <span className="topbar-user-chevron transition-transform duration-200" style={{ transform: userMenuOpen ? 'rotate(180deg)' : 'rotate(0deg)' }}>▾</span>
                   </button>
@@ -500,7 +499,7 @@ function AppShell({ children }: { children: React.ReactNode }) {
                               }}
                               className="w-full flex items-center gap-3 px-3 py-2.5 text-sm text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] rounded-lg transition-colors cursor-pointer border-none bg-transparent text-left"
                             >
-                              <Image src="/icones/utilisateur.png" alt="" width={20} height={20} className="w-5 h-5 object-contain" />
+                              <img src="/icones/utilisateur.png" alt="" className="w-5 h-5 object-contain" />
                               <span className="truncate">{saved.session.user.email}</span>
                             </button>
                           ))}
@@ -522,7 +521,7 @@ function AppShell({ children }: { children: React.ReactNode }) {
                           onClick={handleLogout} 
                           className="w-full flex items-center gap-3 px-3 py-2.5 text-sm text-red-500 hover:bg-red-500/10 rounded-lg transition-colors cursor-pointer border-none bg-transparent text-left font-medium"
                         >
-                          <Image src="/icones/déconnexion.png" alt="" width={20} height={20} className="w-5 h-5 object-contain" />
+                          <img src="/icones/déconnexion.png" alt="" className="w-5 h-5 object-contain" />
                           <span>Se déconnecter</span>
                         </button>
                       </div>
@@ -530,7 +529,7 @@ function AppShell({ children }: { children: React.ReactNode }) {
                   )}
                 </div>
                 <button className="topbar-settings" title="Paramètres" onClick={() => pathname === "/parametres" ? router.back() : router.push("/parametres")}>
-                  <Image src="/icones/parametre.png" alt="Paramètres" width={32} height={32} className="w-8 h-8 object-contain" />
+                  <img src="/icones/parametre.png" alt="Paramètres" className="w-8 h-8 object-contain" />
                 </button>
               </div>
             </header>
