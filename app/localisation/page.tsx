@@ -5,6 +5,17 @@ import { useAccess } from "@/lib/access";
 
 const API = process.env.NEXT_PUBLIC_CEY_WEBSITE_URL ?? "http://localhost:3000";
 
+function isAllowedMapUrl(value: string) {
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" &&
+      ["www.google.com", "maps.google.com"].includes(url.hostname) &&
+      url.pathname === "/maps/embed";
+  } catch {
+    return false;
+  }
+}
+
 interface Localisation { id: string; label: string; type: "principal" | "annexe"; iframe_url: string; adresse: string; ordre: number; }
 const empty = { label: "", type: "annexe" as "principal" | "annexe", iframe_url: "", adresse: "", ordre: 1 };
 
@@ -78,10 +89,10 @@ export default function LocalisationPage() {
             <label className="block text-xs text-[var(--text-secondary)] mb-1">URL iframe Google Maps — copiez le lien depuis Google Maps &gt; Partager &gt; Intégrer une carte</label>
             <textarea value={form.iframe_url} onChange={(e) => setForm({ ...form, iframe_url: e.target.value })} placeholder="https://www.google.com/maps/embed?pb=..." required rows={2} className="w-full bg-[var(--bg-input)] border border-[var(--border-subtle)] text-[var(--text-primary)] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[var(--accent-purple)] resize-none transition-colors" />
           </div>
-          {form.iframe_url && (
+          {isAllowedMapUrl(form.iframe_url) && (
             <div className="col-span-2">
               <p className="text-xs text-[var(--text-secondary)] mb-1">Aperçu</p>
-              <iframe src={form.iframe_url} className="w-full h-40 rounded-lg border border-[var(--border-subtle)]" style={{ border: 0 }} loading="lazy" />
+              <iframe src={form.iframe_url} title="Aperçu Google Maps" sandbox="allow-scripts allow-same-origin" referrerPolicy="no-referrer" className="w-full h-40 rounded-lg border border-[var(--border-subtle)]" style={{ border: 0 }} loading="lazy" />
             </div>
           )}
           <div className="flex gap-2 col-span-2">
@@ -104,7 +115,7 @@ export default function LocalisationPage() {
               {canDeleteContent && <button onClick={() => handleDelete(principal.id)} className="text-xs text-[#f87171] hover:text-[#fca5a5] transition-colors">Supprimer</button>}
             </div>
           </div>
-          <iframe src={principal.iframe_url} className="w-full h-52 rounded-lg border border-[var(--border-subtle)]" style={{ border: 0 }} loading="lazy" />
+          <iframe src={principal.iframe_url} title={principal.label} sandbox="allow-scripts allow-same-origin" referrerPolicy="no-referrer" className="w-full h-52 rounded-lg border border-[var(--border-subtle)]" style={{ border: 0 }} loading="lazy" />
         </div>
       )}
 
@@ -125,7 +136,7 @@ export default function LocalisationPage() {
                     {canDeleteContent && <button onClick={() => handleDelete(a.id)} className="text-xs text-[#f87171] hover:text-[#fca5a5] transition-colors">Supprimer</button>}
                   </div>
                 </div>
-                <iframe src={a.iframe_url} className="w-full h-32 rounded-lg border border-[var(--border-subtle)]" style={{ border: 0 }} loading="lazy" />
+                <iframe src={a.iframe_url} title={a.label} sandbox="allow-scripts allow-same-origin" referrerPolicy="no-referrer" className="w-full h-32 rounded-lg border border-[var(--border-subtle)]" style={{ border: 0 }} loading="lazy" />
               </div>
             ))}
           </div>
