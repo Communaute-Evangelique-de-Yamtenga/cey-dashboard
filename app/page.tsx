@@ -1,55 +1,233 @@
 import { createClient } from "@/lib/supabase/server";
+import { DashboardShortcuts } from "./components/dashboard-shortcuts";
 
+/* ── Sparkline SVG components ── */
+function SparklinePurple() {
+  return (
+    <svg className="stat-card-sparkline" viewBox="0 0 100 40" fill="none" preserveAspectRatio="none">
+      <defs>
+        <linearGradient id="sparkPurple" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="currentColor" stopOpacity="0.18" />
+          <stop offset="100%" stopColor="currentColor" stopOpacity="0" />
+        </linearGradient>
+      </defs>
+      <path
+        d="M0 32 Q10 28, 15 25 T30 22 T45 18 T55 20 T65 15 T75 12 T85 14 T100 8"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        fill="none"
+      />
+      <path
+        d="M0 32 Q10 28, 15 25 T30 22 T45 18 T55 20 T65 15 T75 12 T85 14 T100 8 L100 40 L0 40 Z"
+        fill="url(#sparkPurple)"
+      />
+    </svg>
+  );
+}
+
+function SparklineOrange() {
+  return (
+    <svg className="stat-card-sparkline" viewBox="0 0 100 40" fill="none" preserveAspectRatio="none">
+      <defs>
+        <linearGradient id="sparkOrange" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="currentColor" stopOpacity="0.18" />
+          <stop offset="100%" stopColor="currentColor" stopOpacity="0" />
+        </linearGradient>
+      </defs>
+      <path
+        d="M0 30 Q12 32, 20 26 T35 20 T50 24 T60 16 T72 18 T85 10 T100 12"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        fill="none"
+      />
+      <path
+        d="M0 30 Q12 32, 20 26 T35 20 T50 24 T60 16 T72 18 T85 10 T100 12 L100 40 L0 40 Z"
+        fill="url(#sparkOrange)"
+      />
+    </svg>
+  );
+}
+
+function SparklineMixed() {
+  return (
+    <svg className="stat-card-sparkline" viewBox="0 0 100 40" fill="none" preserveAspectRatio="none">
+      <defs>
+        <linearGradient id="sparkMixed" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="currentColor" stopOpacity="0.18" />
+          <stop offset="100%" stopColor="currentColor" stopOpacity="0" />
+        </linearGradient>
+      </defs>
+      <path
+        d="M0 28 Q8 26, 18 30 T32 22 T48 20 T58 24 T70 16 T82 18 T100 10"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        fill="none"
+      />
+      <path
+        d="M0 28 Q8 26, 18 30 T32 22 T48 20 T58 24 T70 16 T82 18 T100 10 L100 40 L0 40 Z"
+        fill="url(#sparkMixed)"
+      />
+    </svg>
+  );
+}
+
+/* ── Dashboard Page ── */
 export default async function DashboardPage() {
   const supabase = await createClient();
-  const [{ count: annonces }, { count: evenements }, { count: pasteurs }] = await Promise.all([
+  const [{ count: annonces }, { count: evenements }, { count: unreadMessages }] = await Promise.all([
     supabase.from("annonces").select("*", { count: "exact", head: true }),
     supabase.from("evenements").select("*", { count: "exact", head: true }),
-    supabase.from("pasteurs").select("*", { count: "exact", head: true }),
+    supabase.from("messages_contact").select("*", { count: "exact", head: true }).eq("lu", false),
   ]);
 
   const stats = [
-    { label: "Annonces actives", value: annonces ?? 0, icon: "📢", href: "/annonces" },
-    { label: "Événements à venir", value: evenements ?? 0, icon: "📅", href: "/evenements" },
-    { label: "Pasteurs", value: pasteurs ?? 0, icon: "👤", href: "/pasteurs" },
+    {
+      label: "Annonces actives",
+      value: annonces ?? 0,
+      icon: "/icones/annonces.png",
+      iconColor: "purple" as const,
+      href: "/annonces",
+      sparkline: <SparklinePurple />,
+      animDelay: "animate-fade-in",
+    },
+    {
+      label: "Événements à venir",
+      value: evenements ?? 0,
+      icon: "/icones/évènement.png",
+      iconColor: "orange" as const,
+      href: "/evenements",
+      sparkline: <SparklineOrange />,
+      animDelay: "animate-fade-in-delay-1",
+    },
+    {
+      label: "Messages non lus",
+      value: unreadMessages ?? 0,
+      icon: "/icones/message.png",
+      iconColor: "blue" as const,
+      href: "/messages",
+      sparkline: <SparklineMixed />,
+      animDelay: "animate-fade-in-delay-2",
+    },
+  ];
+
+  const quickAccess = [
+    {
+      href: "/hero-image",
+      label: "Image à la une",
+      description: "Gérer la bannière principale du site",
+      icon: "/icones/image_a_la_une.png",
+      gradient: "from-white/5 to-transparent",
+      border: "hover:border-[var(--border-medium)]",
+      glow: "hover:shadow-[0_8px_24px_rgba(0,0,0,0.35)]",
+    },
+    {
+      href: "/annonces",
+      label: "Nouvelle annonce",
+      description: "Publier une annonce pour la communauté",
+      icon: "/icones/annonces.png",
+      gradient: "from-white/5 to-transparent",
+      border: "hover:border-[var(--border-medium)]",
+      glow: "hover:shadow-[0_8px_24px_rgba(0,0,0,0.35)]",
+    },
+    {
+      href: "/evenements",
+      label: "Nouvel événement",
+      description: "Créer un événement à venir",
+      icon: "/icones/évènement.png",
+      gradient: "from-white/5 to-transparent",
+      border: "hover:border-[var(--border-medium)]",
+      glow: "hover:shadow-[0_8px_24px_rgba(0,0,0,0.35)]",
+    },
+    {
+      href: "/pasteurs",
+      label: "Ajouter un pasteur",
+      description: "Enregistrer un nouveau membre du clergé",
+      icon: "/icones/pasteurs.png",
+      gradient: "from-white/5 to-transparent",
+      border: "hover:border-[var(--border-medium)]",
+      glow: "hover:shadow-[0_8px_24px_rgba(0,0,0,0.35)]",
+    },
+    {
+      href: "/construction",
+      label: "Mise à jour chantier",
+      description: "Suivre l&apos;avancement des travaux",
+      icon: "/icones/construction.png",
+      gradient: "from-white/5 to-transparent",
+      border: "hover:border-[var(--border-medium)]",
+      glow: "hover:shadow-[0_8px_24px_rgba(0,0,0,0.35)]",
+    },
+    {
+      href: "/utilisateurs",
+      label: "Gérer les admins",
+      description: "Administrer les comptes et les rôles",
+      icon: "/icones/utilisateurs.png",
+      gradient: "from-white/5 to-transparent",
+      border: "hover:border-[var(--border-medium)]",
+      glow: "hover:shadow-[0_8px_24px_rgba(0,0,0,0.35)]",
+    },
   ];
 
   return (
     <div>
-      <h1 className="text-2xl font-bold text-gray-900 mb-1">Tableau de bord</h1>
-      <p className="text-sm text-gray-500 mb-8">Bienvenue dans l'espace d'administration CEY</p>
+      {/* ── Welcome Banner ── */}
+      <div className="welcome-banner relative overflow-hidden mb-8 animate-fade-in">
+        <div className="welcome-banner-orb absolute -top-20 -right-20 w-60 h-60 rounded-full" />
+        <div className="welcome-banner-orb absolute -bottom-16 -left-16 w-48 h-48 rounded-full" />
 
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
+        <div className="relative z-10 px-8 py-7 flex items-center justify-between">
+          <div>
+            <h1 className="text-2xl font-bold text-[var(--text-primary)] tracking-tight">
+              Bienvenue sur CEY Admin
+            </h1>
+            <p className="text-sm text-[var(--text-secondary)] mt-1.5 max-w-md">
+              Gérez votre contenu, suivez vos statistiques et administrez votre communauté depuis votre espace centralisé.
+            </p>
+          </div>
+          <div className="hidden md:flex items-center gap-3">
+            <div className="text-right">
+              <p className="text-xs text-[var(--text-muted)] uppercase tracking-wider font-medium">Aujourd&apos;hui</p>
+              <p className="text-sm text-[var(--text-secondary)] font-medium mt-0.5">
+                {new Date().toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}
+              </p>
+            </div>
+            <div className="w-px h-10 bg-[var(--border-subtle)]" />
+            <img src="/icones/CEY.jpg" alt="CEY" className="w-12 h-12 rounded-xl object-cover border border-[var(--border-subtle)]" />
+          </div>
+        </div>
+      </div>
+
+      {/* ── Stat Cards ── */}
+      <div className="stat-cards">
         {stats.map((s) => (
-          <a key={s.label} href={s.href} className="bg-white rounded-xl border border-gray-200 p-5 hover:shadow-sm transition-shadow">
-            <div className="text-2xl mb-2">{s.icon}</div>
-            <div className="text-3xl font-bold text-gray-900">{s.value}</div>
-            <div className="text-sm text-gray-500 mt-1">{s.label}</div>
+          <a key={s.label} href={s.href} className={`stat-card ${s.animDelay}`}>
+            <div className={`stat-card-icon ${s.iconColor}`}>
+              <img src={s.icon} alt="" className="w-5 h-5 object-contain" />
+            </div>
+            <div className="stat-card-top">
+              <div className="stat-card-info">
+                <div className="stat-card-value">{s.value}</div>
+                <div className="stat-card-label">{s.label}</div>
+              </div>
+              {s.sparkline}
+            </div>
           </a>
         ))}
       </div>
 
-      <div className="bg-white rounded-xl border border-gray-200 p-5">
-        <h2 className="font-semibold text-gray-800 mb-4">Accès rapides</h2>
-        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-          {[
-            { href: "/hero-image", label: "Image à la une", icon: "🖼️" },
-            { href: "/annonces", label: "Nouvelle annonce", icon: "📢" },
-            { href: "/evenements", label: "Nouvel événement", icon: "📅" },
-            { href: "/pasteurs", label: "Ajouter un pasteur", icon: "👤" },
-            { href: "/construction", label: "Mise à jour chantier", icon: "🏗️" },
-            { href: "/utilisateurs", label: "Gérer les admins", icon: "👥" },
-          ].map((item) => (
-            <a
-              key={item.href}
-              href={item.href}
-              className="flex items-center gap-2 px-4 py-3 rounded-lg border border-gray-200 text-sm text-gray-700 hover:bg-gray-50"
-            >
-              <span>{item.icon}</span>
-              <span>{item.label}</span>
-            </a>
-          ))}
+      {/* ── Quick Access — Premium Grid ── */}
+      <div className="animate-fade-in-delay-3">
+        <div className="flex items-center justify-between mb-5">
+          <div>
+            <h2 className="text-lg font-semibold text-[var(--text-primary)] tracking-tight">Accès rapides</h2>
+            <p className="text-xs text-[var(--text-muted)] mt-0.5">Raccourcis vers les actions les plus fréquentes</p>
+          </div>
+          <div className="h-px flex-1 mx-6 bg-gradient-to-r from-transparent via-[var(--border-subtle)] to-transparent" />
         </div>
+
+        <DashboardShortcuts items={quickAccess} />
       </div>
     </div>
   );

@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { adminFetch } from "@/lib/api";
+import { useAccess } from "@/lib/access";
 
 const API = process.env.NEXT_PUBLIC_CEY_WEBSITE_URL ?? "http://localhost:3000";
 
@@ -8,6 +9,7 @@ interface ProgramItem { id: string; day: string; title: string; hours: string; o
 const empty = { day: "", title: "", hours: "", ordre: 1 };
 
 export default function ProgrammePage() {
+  const { canWrite, canDeleteContent } = useAccess();
   const [items, setItems] = useState<ProgramItem[]>([]);
   const [form, setForm] = useState(empty);
   const [editing, setEditing] = useState<string | null>(null);
@@ -18,7 +20,9 @@ export default function ProgrammePage() {
     setItems(await res.json());
   }
 
-  useEffect(() => { load(); }, []);
+  useEffect(() => {
+    void (async () => { await load(); })();
+  }, []);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -45,36 +49,36 @@ export default function ProgrammePage() {
   }
 
   return (
-    <div>
-      <h1 className="text-2xl font-bold text-gray-900 mb-6">Programme hebdomadaire</h1>
-      <div className="bg-white rounded-xl border border-gray-200 p-5 mb-6">
-        <h2 className="font-semibold text-gray-800 mb-3">{editing ? "Modifier" : "Ajouter un créneau"}</h2>
+    <div className="animate-fade-in">
+      <h1 className="page-title mb-6">Programme hebdomadaire</h1>
+      {canWrite && <div className="content-card mb-6">
+        <h2 className="font-semibold text-[var(--text-primary)] mb-3">{editing ? "Modifier" : "Ajouter un créneau"}</h2>
         <form onSubmit={handleSubmit} className="grid grid-cols-2 gap-3">
-          <input value={form.day} onChange={(e) => setForm({ ...form, day: e.target.value })} placeholder="Jour (ex: MARDI)" required className="border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
-          <input value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="Titre (ex: Étude Biblique)" required className="border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
-          <input value={form.hours} onChange={(e) => setForm({ ...form, hours: e.target.value })} placeholder="Horaires (ex: 19h00 – 20h30)" required className="border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          <input value={form.day} onChange={(e) => setForm({ ...form, day: e.target.value })} placeholder="Jour (ex: MARDI)" required className="bg-[var(--bg-input)] border border-[var(--border-subtle)] text-[var(--text-primary)] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[var(--accent-purple)] transition-colors" />
+          <input value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="Titre (ex: Étude Biblique)" required className="bg-[var(--bg-input)] border border-[var(--border-subtle)] text-[var(--text-primary)] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[var(--accent-purple)] transition-colors" />
+          <input value={form.hours} onChange={(e) => setForm({ ...form, hours: e.target.value })} placeholder="Horaires (ex: 19h00 – 20h30)" required className="bg-[var(--bg-input)] border border-[var(--border-subtle)] text-[var(--text-primary)] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[var(--accent-purple)] transition-colors" />
           <div>
-            <input type="number" value={form.ordre} min={1} onChange={(e) => setForm({ ...form, ordre: Math.max(1, Number(e.target.value)) })} placeholder="Ordre d'affichage" className="border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 w-full" />
-            <p className="text-xs text-gray-400 mt-1">Définit la position d'affichage sur le site (1 = en premier)</p>
+            <input type="number" value={form.ordre} min={1} onChange={(e) => setForm({ ...form, ordre: Math.max(1, Number(e.target.value)) })} placeholder="Ordre d&apos;affichage" className="w-full bg-[var(--bg-input)] border border-[var(--border-subtle)] text-[var(--text-primary)] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[var(--accent-purple)] transition-colors" />
+            <p className="text-xs text-[var(--text-secondary)] mt-1">Définit la position d&apos;affichage sur le site (1 = en premier)</p>
           </div>
           <div className="flex gap-2 col-span-2">
-            <button type="submit" disabled={loading} className="bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-blue-700 disabled:opacity-50">{editing ? "Mettre à jour" : "Ajouter"}</button>
-            {editing && <button type="button" onClick={() => { setEditing(null); setForm(empty); }} className="px-4 py-2 rounded-lg text-sm border border-gray-300 hover:bg-gray-50">Annuler</button>}
+            <button type="submit" disabled={loading} className="bg-[var(--accent-purple)] text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-[var(--accent-hover)] transition-colors disabled:opacity-50">{editing ? "Mettre à jour" : "Ajouter"}</button>
+            {editing && <button type="button" onClick={() => { setEditing(null); setForm(empty); }} className="px-4 py-2 rounded-lg text-sm border border-[var(--border-subtle)] text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] transition-colors">Annuler</button>}
           </div>
         </form>
-      </div>
-      <div className="bg-white rounded-xl border border-gray-200 divide-y divide-gray-100">
-        {items.length === 0 && <p className="text-sm text-gray-400 p-5">Aucun créneau.</p>}
+      </div>}
+      <div className="content-card !p-0 divide-y divide-[var(--border-subtle)] overflow-hidden">
+        {items.length === 0 && <p className="text-sm text-[var(--text-muted)] p-5">Aucun créneau.</p>}
         {items.map((item) => (
-          <div key={item.id} className="flex items-center justify-between p-4">
+          <div key={item.id} className="flex items-center justify-between p-4 hover:bg-[var(--bg-surface-hover)] transition-colors">
             <div>
-              <span className="text-[11px] font-extrabold uppercase tracking-wide text-red-500">{item.day}</span>
-              <p className="text-sm font-medium text-gray-800 mt-0.5">{item.title}</p>
-              <p className="text-xs text-gray-400">{item.hours}</p>
+              <span className="text-[11px] font-extrabold uppercase tracking-wide text-[var(--accent-orange)]">{item.day}</span>
+              <p className="text-sm font-medium text-[var(--text-primary)] mt-0.5">{item.title}</p>
+              <p className="text-xs text-[var(--text-secondary)]">{item.hours}</p>
             </div>
             <div className="flex gap-2">
-              <button onClick={() => startEdit(item)} className="text-xs text-blue-500 hover:text-blue-700">Modifier</button>
-              <button onClick={() => handleDelete(item.id)} className="text-xs text-red-500 hover:text-red-700">Supprimer</button>
+              {canWrite && <button onClick={() => startEdit(item)} className="text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors">Modifier</button>}
+              {canDeleteContent && <button onClick={() => handleDelete(item.id)} className="text-xs text-[#f87171] hover:text-[#fca5a5] transition-colors">Supprimer</button>}
             </div>
           </div>
         ))}

@@ -1,12 +1,14 @@
 "use client";
 import { useEffect, useState } from "react";
 import { adminFetch } from "@/lib/api";
+import { useAccess } from "@/lib/access";
 
 const API = process.env.NEXT_PUBLIC_CEY_WEBSITE_URL ?? "http://localhost:3000";
 
 interface Annonce { id: string; text: string; date: string; active: boolean; }
 
 export default function AnnoncesPage() {
+  const { canWrite, canDeleteContent } = useAccess();
   const [annonces, setAnnonces] = useState<Annonce[]>([]);
   const [text, setText] = useState("");
   const [loading, setLoading] = useState(false);
@@ -16,7 +18,9 @@ export default function AnnoncesPage() {
     setAnnonces(await res.json());
   }
 
-  useEffect(() => { load(); }, []);
+  useEffect(() => {
+    void (async () => { await load(); })();
+  }, []);
 
   async function handleAdd(e: React.FormEvent) {
     e.preventDefault();
@@ -42,32 +46,32 @@ export default function AnnoncesPage() {
   }
 
   return (
-    <div>
-      <h1 className="text-2xl font-bold text-gray-900 mb-6">Annonces</h1>
-      <div className="bg-white rounded-xl border border-gray-200 p-5 mb-6">
-        <h2 className="font-semibold text-gray-800 mb-3">Nouvelle annonce</h2>
+    <div className="animate-fade-in">
+      <h1 className="page-title">Annonces</h1>
+      {canWrite && <div className="content-card mb-6">
+        <h2 className="font-semibold text-[var(--text-primary)] mb-3">Nouvelle annonce</h2>
         <form onSubmit={handleAdd} className="flex gap-3">
           <textarea
             value={text}
             onChange={(e) => setText(e.target.value)}
             placeholder="Texte de l'annonce..."
             rows={2}
-            className="flex-1 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none"
+            className="flex-1 bg-[var(--bg-input)] border border-[var(--border-subtle)] text-[var(--text-primary)] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[var(--accent-purple)] resize-none transition-colors"
           />
-          <button type="submit" disabled={loading} className="bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-blue-700 disabled:opacity-50 self-end">
+          <button type="submit" disabled={loading} className="bg-[var(--accent-purple)] text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-[var(--accent-hover)] transition-colors disabled:opacity-50 self-end">
             Publier
           </button>
         </form>
-      </div>
-      <div className="bg-white rounded-xl border border-gray-200 divide-y divide-gray-100">
-        {annonces.length === 0 && <p className="text-sm text-gray-400 p-5">Aucune annonce pour le moment.</p>}
+      </div>}
+      <div className="content-card !p-0 divide-y divide-[var(--border-subtle)] overflow-hidden">
+        {annonces.length === 0 && <p className="text-sm text-[var(--text-muted)] p-5">Aucune annonce pour le moment.</p>}
         {annonces.map((a) => (
-          <div key={a.id} className="flex items-start justify-between p-4 gap-4">
+          <div key={a.id} className="flex items-start justify-between p-4 gap-4 hover:bg-[var(--bg-surface-hover)] transition-colors">
             <div>
-              <p className="text-sm text-gray-800">{a.text}</p>
-              <p className="text-xs text-gray-400 mt-1">{a.date}</p>
+              <p className="text-sm text-[var(--text-primary)]">{a.text}</p>
+              <p className="text-xs text-[var(--text-secondary)] mt-1">{a.date}</p>
             </div>
-            <button onClick={() => handleDelete(a.id)} className="text-xs text-red-500 hover:text-red-700 shrink-0">Supprimer</button>
+            {canDeleteContent && <button onClick={() => handleDelete(a.id)} className="text-xs text-[#f87171] hover:text-[#fca5a5] transition-colors shrink-0">Supprimer</button>}
           </div>
         ))}
       </div>

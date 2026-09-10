@@ -1,8 +1,10 @@
 "use client";
 import { useEffect, useState, useRef } from "react";
+import Image from "next/image";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import { adminFetch } from "@/lib/api";
+import { useAccess } from "@/lib/access";
 
 const API = process.env.NEXT_PUBLIC_CEY_WEBSITE_URL ?? "http://localhost:3000";
 
@@ -15,6 +17,7 @@ const emptyActivite = { title: "", date: "", description: "", photo: null as str
 const emptyBureau = { role: "", nom: "", mission: "", photo: null as string | null, ordre: 1 };
 
 export default function StructureDetailPage() {
+  const { canWrite, canDeleteContent } = useAccess();
   const { slug } = useParams<{ slug: string }>();
   const [structure, setStructure] = useState<Structure | null>(null);
   const [activites, setActivites] = useState<Activite[]>([]);
@@ -51,7 +54,11 @@ export default function StructureDetailPage() {
     setGalerie(Array.isArray(g) ? g : []);
   }
 
-  useEffect(() => { load(); }, [slug]);
+  useEffect(() => {
+    void (async () => { await load(); })();
+    // Le slug est la seule valeur externe nécessaire au chargement.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [slug]);
 
   async function uploadFile(file: File, folder: string): Promise<string | null> {
     const fd = new FormData();
@@ -152,182 +159,193 @@ export default function StructureDetailPage() {
     await load();
   }
 
-  if (!structure) return <p className="text-sm text-gray-400">Chargement...</p>;
+  if (!structure) return <p className="text-sm text-[var(--text-muted)] animate-pulse p-8">Chargement...</p>;
 
   const upcoming = activites.filter((a) => a.type === "upcoming");
   const past = activites.filter((a) => a.type === "past");
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-8 animate-fade-in">
       <div className="flex items-center gap-3">
-        <Link href="/structures" className="text-sm text-blue-500 hover:text-blue-700">← Structures</Link>
-        <h1 className="text-2xl font-bold text-gray-900">{structure.id_sigle}</h1>
-        <span className="text-sm text-gray-500">{structure.full_name}</span>
+        <Link href="/structures" className="text-sm text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors">← Retour aux structures</Link>
+        <span className="text-[var(--text-muted)]">/</span>
+        <h1 className="text-2xl font-bold text-[var(--text-primary)]">{structure.id_sigle}</h1>
+        <span className="text-sm text-[var(--text-secondary)] hidden sm:inline-block">— {structure.full_name}</span>
       </div>
 
       {/* Infos générales */}
-      <div className="bg-white rounded-xl border border-gray-200 p-5">
-        <h2 className="font-semibold text-gray-800 mb-4">Informations générales</h2>
+      <div className="content-card">
+        <h2 className="font-semibold text-[var(--text-primary)] mb-4">Informations générales</h2>
         <form onSubmit={handleSaveInfo} className="grid grid-cols-2 gap-3">
           <div className="col-span-2">
-            <label className="block text-xs text-gray-500 mb-1">Nom complet de la structure</label>
-            <input value={infoForm.full_name} onChange={(e) => setInfoForm({ ...infoForm, full_name: e.target.value })} placeholder="Ex: Jeunesse des Assemblées de Dieu" className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            <label className="block text-xs text-[var(--text-secondary)] mb-1">Nom complet de la structure</label>
+            <input value={infoForm.full_name} onChange={(e) => setInfoForm({ ...infoForm, full_name: e.target.value })} placeholder="Ex: Jeunesse des Assemblées de Dieu" className="w-full bg-[var(--bg-input)] border border-[var(--border-subtle)] text-[var(--text-primary)] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[var(--accent-purple)] transition-colors" />
           </div>
           <div>
-            <label className="block text-xs text-gray-500 mb-1">Public cible</label>
-            <input value={infoForm.public_cible} onChange={(e) => setInfoForm({ ...infoForm, public_cible: e.target.value })} placeholder="Ex: Adolescents & jeunes" className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            <label className="block text-xs text-[var(--text-secondary)] mb-1">Public cible</label>
+            <input value={infoForm.public_cible} onChange={(e) => setInfoForm({ ...infoForm, public_cible: e.target.value })} placeholder="Ex: Adolescents & jeunes" className="w-full bg-[var(--bg-input)] border border-[var(--border-subtle)] text-[var(--text-primary)] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[var(--accent-purple)] transition-colors" />
           </div>
           <div>
-            <label className="block text-xs text-gray-500 mb-1">Jour & heure du rendez-vous</label>
-            <input value={infoForm.rendez_vous} onChange={(e) => setInfoForm({ ...infoForm, rendez_vous: e.target.value })} placeholder="Ex: Samedi · 15h00" className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            <label className="block text-xs text-[var(--text-secondary)] mb-1">Jour & heure du rendez-vous</label>
+            <input value={infoForm.rendez_vous} onChange={(e) => setInfoForm({ ...infoForm, rendez_vous: e.target.value })} placeholder="Ex: Samedi · 15h00" className="w-full bg-[var(--bg-input)] border border-[var(--border-subtle)] text-[var(--text-primary)] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[var(--accent-purple)] transition-colors" />
           </div>
           <div className="col-span-2">
-            <label className="block text-xs text-gray-500 mb-1">Description — présentation générale de la structure</label>
-            <textarea value={infoForm.description} onChange={(e) => setInfoForm({ ...infoForm, description: e.target.value })} placeholder="Ex: La structure de la jeunesse..." rows={2} className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none" />
+            <label className="block text-xs text-[var(--text-secondary)] mb-1">Description — présentation générale de la structure</label>
+            <textarea value={infoForm.description} onChange={(e) => setInfoForm({ ...infoForm, description: e.target.value })} placeholder="Ex: La structure de la jeunesse..." rows={2} className="w-full bg-[var(--bg-input)] border border-[var(--border-subtle)] text-[var(--text-primary)] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[var(--accent-purple)] resize-none transition-colors" />
           </div>
           <div className="col-span-2">
-            <label className="block text-xs text-gray-500 mb-1">Mission — rôle et objectifs de la structure</label>
-            <textarea value={infoForm.mission} onChange={(e) => setInfoForm({ ...infoForm, mission: e.target.value })} placeholder="Ex: Elle organise les rencontres..." rows={2} className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none" />
+            <label className="block text-xs text-[var(--text-secondary)] mb-1">Mission — rôle et objectifs de la structure</label>
+            <textarea value={infoForm.mission} onChange={(e) => setInfoForm({ ...infoForm, mission: e.target.value })} placeholder="Ex: Elle organise les rencontres..." rows={2} className="w-full bg-[var(--bg-input)] border border-[var(--border-subtle)] text-[var(--text-primary)] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[var(--accent-purple)] resize-none transition-colors" />
           </div>
-          <button type="submit" disabled={saving} className="bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-blue-700 disabled:opacity-50 col-span-2">Sauvegarder</button>
+          {canWrite && <button type="submit" disabled={saving} className="bg-[var(--accent-purple)] text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-[var(--accent-hover)] transition-colors disabled:opacity-50 col-span-2 mt-2">Sauvegarder les informations</button>}
         </form>
       </div>
 
       {/* Photo principale */}
-      <div className="bg-white rounded-xl border border-gray-200 p-5">
+      <div className="content-card">
         <div className="flex items-center justify-between mb-4">
           <div>
-            <h2 className="font-semibold text-gray-800">Photo principale</h2>
-            <p className="text-xs text-gray-400 mt-0.5">Affichée à côté du bouton "Rejoindre cette structure"</p>
+            <h2 className="font-semibold text-[var(--text-primary)]">Photo principale</h2>
+            <p className="text-xs text-[var(--text-secondary)] mt-0.5">Affichée à côté du bouton &quot;Rejoindre cette structure&quot;</p>
           </div>
+          {canWrite && (
+          <>
           <input ref={principaleRef} type="file" accept="image/*" onChange={handleUploadPrincipale} className="hidden" />
-          <button onClick={() => principaleRef.current?.click()} disabled={uploading === "principale"} className="bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-blue-700 disabled:opacity-50">
+          <button onClick={() => principaleRef.current?.click()} disabled={uploading === "principale"} className="bg-[var(--accent-purple)] text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-[var(--accent-hover)] transition-colors disabled:opacity-50">
             {uploading === "principale" ? "Upload..." : structure.photo_principale ? "Remplacer" : "+ Ajouter"}
           </button>
+          </>
+          )}
         </div>
         {structure.photo_principale ? (
-          <img src={structure.photo_principale} alt="principale" className="w-full max-w-lg h-52 object-cover rounded-lg" />
+          <Image src={structure.photo_principale} alt="principale" width={640} height={208} className="w-full max-w-lg h-52 object-cover rounded-lg border border-[var(--border-subtle)]" />
         ) : (
-          <div className="w-full max-w-lg h-52 rounded-lg bg-gray-50 border-2 border-dashed border-gray-200 flex items-center justify-center text-sm text-gray-400">Aucune photo</div>
+          <div className="w-full max-w-lg h-52 rounded-lg bg-[var(--bg-input)] border-2 border-dashed border-[var(--border-subtle)] flex items-center justify-center text-sm text-[var(--text-muted)]">Aucune photo</div>
         )}
       </div>
 
       {/* Activités */}
-      <div className="bg-white rounded-xl border border-gray-200 p-5">
-        <h2 className="font-semibold text-gray-800 mb-4">Activités</h2>
-        <form onSubmit={handleSubmitActivite} className="grid grid-cols-2 gap-3 mb-4">
-          <input value={activiteForm.title} onChange={(e) => setActiviteForm({ ...activiteForm, title: e.target.value })} placeholder="Titre" required className="border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
-          <input value={activiteForm.date} onChange={(e) => setActiviteForm({ ...activiteForm, date: e.target.value })} placeholder="Date (ex: Sam. 12 juillet)" required className="border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
-          <textarea value={activiteForm.description} onChange={(e) => setActiviteForm({ ...activiteForm, description: e.target.value })} placeholder="Description" rows={2} className="border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 col-span-2 resize-none" />
-          <select value={activiteForm.type} onChange={(e) => setActiviteForm({ ...activiteForm, type: e.target.value as "upcoming" | "past" })} className="border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+      <div className="content-card">
+        <h2 className="font-semibold text-[var(--text-primary)] mb-4">Activités</h2>
+        {canWrite && <form onSubmit={handleSubmitActivite} className="grid grid-cols-2 gap-3 mb-6">
+          <input value={activiteForm.title} onChange={(e) => setActiviteForm({ ...activiteForm, title: e.target.value })} placeholder="Titre" required className="bg-[var(--bg-input)] border border-[var(--border-subtle)] text-[var(--text-primary)] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[var(--accent-purple)] transition-colors" />
+          <input value={activiteForm.date} onChange={(e) => setActiviteForm({ ...activiteForm, date: e.target.value })} placeholder="Date (ex: Sam. 12 juillet)" required className="bg-[var(--bg-input)] border border-[var(--border-subtle)] text-[var(--text-primary)] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[var(--accent-purple)] transition-colors" />
+          <textarea value={activiteForm.description} onChange={(e) => setActiviteForm({ ...activiteForm, description: e.target.value })} placeholder="Description" rows={2} className="bg-[var(--bg-input)] border border-[var(--border-subtle)] text-[var(--text-primary)] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[var(--accent-purple)] col-span-2 resize-none transition-colors" />
+          <select value={activiteForm.type} onChange={(e) => setActiviteForm({ ...activiteForm, type: e.target.value as "upcoming" | "past" })} className="bg-[var(--bg-input)] border border-[var(--border-subtle)] text-[var(--text-primary)] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[var(--accent-purple)] transition-colors">
             <option value="upcoming">À venir</option>
             <option value="past">Passée</option>
           </select>
           <div className="flex items-center gap-2">
             <input ref={activitePhotoRef} type="file" accept="image/*" onChange={handleUploadActivitePhoto} className="hidden" />
-            <button type="button" onClick={() => activitePhotoRef.current?.click()} className="border border-gray-300 rounded-lg px-3 py-2 text-sm hover:bg-gray-50">{uploading === "activite_photo" ? "Upload..." : "Photo"}</button>
-            {activiteForm.photo && <img src={activiteForm.photo} alt="" className="w-10 h-10 rounded object-cover" />}
+            <button type="button" onClick={() => activitePhotoRef.current?.click()} className="border border-[var(--border-subtle)] text-[var(--text-primary)] rounded-lg px-3 py-2 text-sm hover:bg-[var(--bg-surface-hover)] transition-colors">{uploading === "activite_photo" ? "Upload..." : "Photo"}</button>
+            {activiteForm.photo && <Image src={activiteForm.photo} alt="" width={40} height={40} className="w-10 h-10 rounded object-cover border border-[var(--border-subtle)]" />}
           </div>
-          <div className="flex gap-2 col-span-2">
-            <button type="submit" disabled={saving} className="bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-blue-700 disabled:opacity-50">{editingActivite ? "Mettre à jour" : "Ajouter"}</button>
-            {editingActivite && <button type="button" onClick={() => { setEditingActivite(null); setActiviteForm(emptyActivite); }} className="px-4 py-2 rounded-lg text-sm border border-gray-300 hover:bg-gray-50">Annuler</button>}
+          <div className="flex gap-2 col-span-2 mt-2">
+            <button type="submit" disabled={saving} className="bg-[var(--accent-purple)] text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-[var(--accent-hover)] transition-colors disabled:opacity-50">{editingActivite ? "Mettre à jour" : "Ajouter"}</button>
+            {editingActivite && <button type="button" onClick={() => { setEditingActivite(null); setActiviteForm(emptyActivite); }} className="px-4 py-2 rounded-lg text-sm border border-[var(--border-subtle)] text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] transition-colors">Annuler</button>}
           </div>
-        </form>
+        </form>}
 
-        {upcoming.length > 0 && (
-          <div className="mb-3">
-            <p className="text-xs font-bold uppercase tracking-wide text-blue-600 mb-2">À venir</p>
-            <div className="divide-y divide-gray-100 border border-gray-100 rounded-lg">
-              {upcoming.map((a) => (
-                <div key={a.id} className="flex items-center justify-between p-3">
-                  <div className="flex items-center gap-3">
-                    {a.photo && <img src={a.photo} alt="" className="w-10 h-10 rounded object-cover" />}
-                    <div>
-                      <p className="text-sm font-medium text-gray-800">{a.title}</p>
-                      <p className="text-xs text-gray-400">{a.date}</p>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          {upcoming.length > 0 && (
+            <div>
+              <p className="text-xs font-bold uppercase tracking-wide text-[var(--accent-blue)] mb-2">À venir</p>
+              <div className="divide-y divide-[var(--border-subtle)] border border-[var(--border-subtle)] rounded-lg overflow-hidden">
+                {upcoming.map((a) => (
+                  <div key={a.id} className="flex items-center justify-between p-3 hover:bg-[var(--bg-surface-hover)] transition-colors">
+                    <div className="flex items-center gap-3">
+                      {a.photo && <Image src={a.photo} alt="" width={40} height={40} className="w-10 h-10 rounded object-cover border border-[var(--border-subtle)]" />}
+                      <div>
+                        <p className="text-sm font-medium text-[var(--text-primary)]">{a.title}</p>
+                        <p className="text-xs text-[var(--text-secondary)]">{a.date}</p>
+                      </div>
+                    </div>
+                    <div className="flex gap-2">
+                      {canWrite && <button onClick={() => { setEditingActivite(a.id); setActiviteForm({ title: a.title, date: a.date, description: a.description, photo: a.photo, type: a.type, ordre: a.ordre }); }} className="text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors">Modifier</button>}
+                      {canDeleteContent && <button onClick={() => handleDeleteActivite(a.id)} className="text-xs text-[#f87171] hover:text-[#fca5a5] transition-colors">Supprimer</button>}
                     </div>
                   </div>
-                  <div className="flex gap-2">
-                    <button onClick={() => { setEditingActivite(a.id); setActiviteForm({ title: a.title, date: a.date, description: a.description, photo: a.photo, type: a.type, ordre: a.ordre }); }} className="text-xs text-blue-500 hover:text-blue-700">Modifier</button>
-                    <button onClick={() => handleDeleteActivite(a.id)} className="text-xs text-red-500 hover:text-red-700">Supprimer</button>
-                  </div>
-                </div>
-              ))}
+                ))}
+              </div>
             </div>
-          </div>
-        )}
+          )}
 
-        {past.length > 0 && (
-          <div>
-            <p className="text-xs font-bold uppercase tracking-wide text-red-500 mb-2">Passées</p>
-            <div className="divide-y divide-gray-100 border border-gray-100 rounded-lg">
-              {past.map((a) => (
-                <div key={a.id} className="flex items-center justify-between p-3">
-                  <div className="flex items-center gap-3">
-                    {a.photo && <img src={a.photo} alt="" className="w-10 h-10 rounded object-cover" />}
-                    <div>
-                      <p className="text-sm font-medium text-gray-800">{a.title}</p>
-                      <p className="text-xs text-gray-400">{a.date}</p>
+          {past.length > 0 && (
+            <div>
+              <p className="text-xs font-bold uppercase tracking-wide text-[var(--accent-pink)] mb-2">Passées</p>
+              <div className="divide-y divide-[var(--border-subtle)] border border-[var(--border-subtle)] rounded-lg overflow-hidden">
+                {past.map((a) => (
+                  <div key={a.id} className="flex items-center justify-between p-3 hover:bg-[var(--bg-surface-hover)] transition-colors">
+                    <div className="flex items-center gap-3">
+                      {a.photo && <Image src={a.photo} alt="" width={40} height={40} className="w-10 h-10 rounded object-cover border border-[var(--border-subtle)]" />}
+                      <div>
+                        <p className="text-sm font-medium text-[var(--text-primary)]">{a.title}</p>
+                        <p className="text-xs text-[var(--text-secondary)]">{a.date}</p>
+                      </div>
+                    </div>
+                    <div className="flex gap-2">
+                      {canWrite && <button onClick={() => { setEditingActivite(a.id); setActiviteForm({ title: a.title, date: a.date, description: a.description, photo: a.photo, type: a.type, ordre: a.ordre }); }} className="text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors">Modifier</button>}
+                      {canDeleteContent && <button onClick={() => handleDeleteActivite(a.id)} className="text-xs text-[#f87171] hover:text-[#fca5a5] transition-colors">Supprimer</button>}
                     </div>
                   </div>
-                  <div className="flex gap-2">
-                    <button onClick={() => { setEditingActivite(a.id); setActiviteForm({ title: a.title, date: a.date, description: a.description, photo: a.photo, type: a.type, ordre: a.ordre }); }} className="text-xs text-blue-500 hover:text-blue-700">Modifier</button>
-                    <button onClick={() => handleDeleteActivite(a.id)} className="text-xs text-red-500 hover:text-red-700">Supprimer</button>
-                  </div>
-                </div>
-              ))}
+                ))}
+              </div>
             </div>
-          </div>
-        )}
+          )}
+        </div>
       </div>
 
       {/* Bureau */}
-      <div className="bg-white rounded-xl border border-gray-200 p-5">
-        <h2 className="font-semibold text-gray-800 mb-4">Bureau de la structure</h2>
+      <div className="content-card">
+        <h2 className="font-semibold text-[var(--text-primary)] mb-4">Bureau de la structure</h2>
 
         {/* Photo du bureau */}
         <div className="flex items-center justify-between mb-4">
           <div>
-            <p className="text-sm text-gray-700 font-medium">Photo d'ensemble du bureau</p>
-            <p className="text-xs text-gray-400">Affichée dans la section "Ils la conduisent"</p>
+            <p className="text-sm text-[var(--text-primary)] font-medium">Photo d&apos;ensemble du bureau</p>
+            <p className="text-xs text-[var(--text-secondary)]">Affichée dans la section &quot;Ils la conduisent&quot;</p>
           </div>
+          {canWrite && (
+          <>
           <input ref={bureauImgRef} type="file" accept="image/*" onChange={handleUploadBureauImg} className="hidden" />
-          <button onClick={() => bureauImgRef.current?.click()} disabled={uploading === "bureau_img"} className="bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-blue-700 disabled:opacity-50">
+          <button onClick={() => bureauImgRef.current?.click()} disabled={uploading === "bureau_img"} className="bg-[var(--accent-purple)] text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-[var(--accent-hover)] transition-colors disabled:opacity-50">
             {uploading === "bureau_img" ? "Upload..." : structure.photo_bureau ? "Remplacer" : "+ Ajouter"}
           </button>
+          </>
+          )}
         </div>
-        {structure.photo_bureau && <img src={structure.photo_bureau} alt="bureau" className="w-full max-w-lg h-44 object-cover rounded-lg mb-4" />}
+        {structure.photo_bureau && <Image src={structure.photo_bureau} alt="bureau" width={640} height={176} className="w-full max-w-lg h-44 object-cover rounded-lg border border-[var(--border-subtle)] mb-6" />}
 
         {/* Membres du bureau */}
-        <form onSubmit={handleSubmitBureau} className="grid grid-cols-2 gap-3 mb-4">
-          <input value={bureauForm.role} onChange={(e) => setBureauForm({ ...bureauForm, role: e.target.value })} placeholder="Rôle (ex: Responsable)" required className="border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
-          <input value={bureauForm.nom} onChange={(e) => setBureauForm({ ...bureauForm, nom: e.target.value })} placeholder="Nom complet" className="border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
-          <textarea value={bureauForm.mission} onChange={(e) => setBureauForm({ ...bureauForm, mission: e.target.value })} placeholder="Mission / description du rôle" rows={2} className="border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 col-span-2 resize-none" />
+        {canWrite && <form onSubmit={handleSubmitBureau} className="grid grid-cols-2 gap-3 mb-6">
+          <input value={bureauForm.role} onChange={(e) => setBureauForm({ ...bureauForm, role: e.target.value })} placeholder="Rôle (ex: Responsable)" required className="bg-[var(--bg-input)] border border-[var(--border-subtle)] text-[var(--text-primary)] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[var(--accent-purple)] transition-colors" />
+          <input value={bureauForm.nom} onChange={(e) => setBureauForm({ ...bureauForm, nom: e.target.value })} placeholder="Nom complet" className="bg-[var(--bg-input)] border border-[var(--border-subtle)] text-[var(--text-primary)] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[var(--accent-purple)] transition-colors" />
+          <textarea value={bureauForm.mission} onChange={(e) => setBureauForm({ ...bureauForm, mission: e.target.value })} placeholder="Mission / description du rôle" rows={2} className="bg-[var(--bg-input)] border border-[var(--border-subtle)] text-[var(--text-primary)] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[var(--accent-purple)] col-span-2 resize-none transition-colors" />
           <div className="flex items-center gap-2">
             <input ref={bureauPhotoRef} type="file" accept="image/*" onChange={handleUploadBureauPhoto} className="hidden" />
-            <button type="button" onClick={() => bureauPhotoRef.current?.click()} className="border border-gray-300 rounded-lg px-3 py-2 text-sm hover:bg-gray-50">{uploading === "bureau_photo" ? "Upload..." : "Photo"}</button>
-            {bureauForm.photo && <img src={bureauForm.photo} alt="" className="w-10 h-10 rounded-full object-cover" />}
+            <button type="button" onClick={() => bureauPhotoRef.current?.click()} className="border border-[var(--border-subtle)] text-[var(--text-primary)] rounded-lg px-3 py-2 text-sm hover:bg-[var(--bg-surface-hover)] transition-colors">{uploading === "bureau_photo" ? "Upload..." : "Photo"}</button>
+            {bureauForm.photo && <Image src={bureauForm.photo} alt="" width={40} height={40} className="w-10 h-10 rounded-full object-cover border border-[var(--border-subtle)]" />}
           </div>
           <div className="flex gap-2">
-            <button type="submit" disabled={saving} className="bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-blue-700 disabled:opacity-50">{editingBureau ? "Mettre à jour" : "Ajouter"}</button>
-            {editingBureau && <button type="button" onClick={() => { setEditingBureau(null); setBureauForm(emptyBureau); }} className="px-4 py-2 rounded-lg text-sm border border-gray-300 hover:bg-gray-50">Annuler</button>}
+            <button type="submit" disabled={saving} className="bg-[var(--accent-purple)] text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-[var(--accent-hover)] transition-colors disabled:opacity-50">{editingBureau ? "Mettre à jour" : "Ajouter"}</button>
+            {editingBureau && <button type="button" onClick={() => { setEditingBureau(null); setBureauForm(emptyBureau); }} className="px-4 py-2 rounded-lg text-sm border border-[var(--border-subtle)] text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] transition-colors">Annuler</button>}
           </div>
-        </form>
+        </form>}
 
-        <div className="divide-y divide-gray-100 border border-gray-100 rounded-lg">
-          {bureau.length === 0 && <p className="text-sm text-gray-400 p-4">Aucun membre du bureau.</p>}
+        <div className="divide-y divide-[var(--border-subtle)] border border-[var(--border-subtle)] rounded-lg overflow-hidden">
+          {bureau.length === 0 && <p className="text-sm text-[var(--text-muted)] p-4">Aucun membre du bureau.</p>}
           {bureau.map((m) => (
-            <div key={m.id} className="flex items-center justify-between p-3">
+            <div key={m.id} className="flex items-center justify-between p-3 hover:bg-[var(--bg-surface-hover)] transition-colors">
               <div className="flex items-center gap-3">
-                {m.photo ? <img src={m.photo} alt={m.nom} className="w-10 h-10 rounded-full object-cover" /> : <div className="w-10 h-10 rounded-full bg-gray-100 flex items-center justify-center text-gray-400 text-xs">👤</div>}
+                {m.photo ? <Image src={m.photo} alt={m.nom} width={40} height={40} className="w-10 h-10 rounded-full object-cover border border-[var(--border-subtle)]" /> : <div className="w-10 h-10 rounded-full bg-[var(--bg-input)] border border-[var(--border-subtle)] flex items-center justify-center text-[var(--text-muted)] text-xs">👤</div>}
                 <div>
-                  <p className="text-xs font-bold uppercase text-blue-600">{m.role}</p>
-                  <p className="text-sm font-medium text-gray-800">{m.nom || "Nom à compléter"}</p>
+                  <p className="text-[11px] font-bold uppercase tracking-wide text-[var(--accent-orange)]">{m.role}</p>
+                  <p className="text-sm font-medium text-[var(--text-primary)]">{m.nom || "Nom à compléter"}</p>
                 </div>
               </div>
               <div className="flex gap-2">
-                <button onClick={() => { setEditingBureau(m.id); setBureauForm({ role: m.role, nom: m.nom, mission: m.mission, photo: m.photo, ordre: m.ordre }); }} className="text-xs text-blue-500 hover:text-blue-700">Modifier</button>
-                <button onClick={() => handleDeleteBureau(m.id)} className="text-xs text-red-500 hover:text-red-700">Supprimer</button>
+                {canWrite && <button onClick={() => { setEditingBureau(m.id); setBureauForm({ role: m.role, nom: m.nom, mission: m.mission, photo: m.photo, ordre: m.ordre }); }} className="text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors">Modifier</button>}
+                {canDeleteContent && <button onClick={() => handleDeleteBureau(m.id)} className="text-xs text-[#f87171] hover:text-[#fca5a5] transition-colors">Supprimer</button>}
               </div>
             </div>
           ))}
@@ -335,22 +353,26 @@ export default function StructureDetailPage() {
       </div>
 
       {/* Galerie */}
-      <div className="bg-white rounded-xl border border-gray-200 p-5">
+      <div className="content-card">
         <div className="flex items-center justify-between mb-4">
-          <h2 className="font-semibold text-gray-800">Galerie</h2>
+          <h2 className="font-semibold text-[var(--text-primary)]">Galerie</h2>
+          {canWrite && (
+          <>
           <input ref={galerieRef} type="file" accept="image/*" multiple onChange={handleUploadGalerie} className="hidden" />
-          <button onClick={() => galerieRef.current?.click()} disabled={uploading === "galerie"} className="bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-blue-700 disabled:opacity-50">
+          <button onClick={() => galerieRef.current?.click()} disabled={uploading === "galerie"} className="bg-[var(--accent-purple)] text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-[var(--accent-hover)] transition-colors disabled:opacity-50">
             {uploading === "galerie" ? "Upload..." : "+ Ajouter des photos"}
           </button>
+          </>
+          )}
         </div>
         {galerie.length === 0 ? (
-          <p className="text-sm text-gray-400">Aucune photo dans la galerie.</p>
+          <p className="text-sm text-[var(--text-muted)]">Aucune photo dans la galerie.</p>
         ) : (
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 mt-2">
             {galerie.map((p) => (
               <div key={p.id} className="group relative">
-                <img src={p.url} alt="" className="w-full h-28 object-cover rounded-lg" />
-                <button onClick={() => handleDeleteGalerie(p.id)} className="absolute top-1.5 right-1.5 bg-red-500 text-white rounded-full w-5 h-5 text-xs hidden group-hover:flex items-center justify-center">×</button>
+                <Image src={p.url} alt="" width={320} height={112} className="w-full h-28 object-cover rounded-lg border border-[var(--border-subtle)]" />
+                {canDeleteContent && <button onClick={() => handleDeleteGalerie(p.id)} className="absolute top-1.5 right-1.5 bg-[#f87171] hover:bg-[#ef4444] text-white rounded-full w-5 h-5 text-xs hidden group-hover:flex items-center justify-center transition-colors shadow-lg">×</button>}
               </div>
             ))}
           </div>

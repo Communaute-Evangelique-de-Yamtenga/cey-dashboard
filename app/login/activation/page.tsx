@@ -1,0 +1,137 @@
+"use client";
+import { useEffect, useState } from "react";
+import { createClient } from "@/lib/supabase/client";
+import type { EmailOtpType } from "@supabase/supabase-js";
+import { useRouter } from "next/navigation";
+
+export default function ActivationPage() {
+  const router = useRouter();
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [confirmation, setConfirmation] = useState("");
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    async function loadSession() {
+      const supabase = createClient();
+      const params = new URLSearchParams(window.location.search);
+      const tokenHash = params.get("token_hash");
+      const type = params.get("type");
+      const code = params.get("code");
+      const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+      const accessToken = hashParams.get("access_token");
+      const refreshToken = hashParams.get("refresh_token");
+      let verificationError = "";
+
+      if (tokenHash && type) {
+        const { error } = await supabase.auth.verifyOtp({
+          token_hash: tokenHash,
+          type: type as EmailOtpType,
+        });
+        verificationError = error?.message ?? "";
+      } else if (code) {
+        const { error } = await supabase.auth.exchangeCodeForSession(code);
+        verificationError = error?.message ?? "";
+      } else if (accessToken && refreshToken) {
+        const { error } = await supabase.auth.setSession({
+          access_token: accessToken,
+          refresh_token: refreshToken,
+        });
+        verificationError = error?.message ?? "";
+      }
+
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session?.user) {
+        setError(verificationError || "Ce lien d’invitation est invalide ou a expiré. Demandez une nouvelle invitation.");
+      } else {
+        setEmail(session.user.email ?? "");
+      }
+      setLoading(false);
+    }
+
+    void loadSession();
+  }, []);
+
+  async function handleActivation(event: React.FormEvent) {
+    event.preventDefault();
+    setError("");
+
+    if (password.length < 6) {
+      setError("Le mot de passe doit contenir au moins 6 caractères.");
+      return;
+    }
+    if (password !== confirmation) {
+      setError("Les mots de passe ne correspondent pas.");
+      return;
+    }
+
+    setSaving(true);
+    const supabase = createClient();
+    const { error: updateError } = await supabase.auth.updateUser({ password });
+    if (updateError) {
+      setError(updateError.message);
+      setSaving(false);
+      return;
+    }
+
+    await supabase.auth.signOut({ scope: "local" });
+    router.replace(`/login?activated=${encodeURIComponent(email)}`);
+  }
+
+  return (
+    <div className="min-h-screen bg-[var(--bg-body)] flex items-center justify-center animate-fade-in px-4">
+      <div className="content-card w-full max-w-sm relative z-10 shadow-2xl">
+        <div className="text-center mb-8">
+          <div className="w-14 h-14 bg-[#262626] border border-[var(--border-subtle)] rounded-xl mx-auto mb-4 flex items-center justify-center">
+            <span className="text-2xl text-white">✦</span>
+          </div>
+          <h1 className="text-2xl font-bold text-[var(--text-primary)] tracking-tight">Activer votre compte</h1>
+          <p className="text-sm text-[var(--text-secondary)] mt-2">
+            {loading ? "Vérification de l’invitation..." : email || "Invitation reçue"}
+          </p>
+        </div>
+
+        {loading ? (
+          <p className="text-sm text-[var(--text-muted)] text-center">Veuillez patienter...</p>
+        ) : (
+          <form onSubmit={handleActivation} className="space-y-5">
+            <div>
+              <label className="block text-sm font-medium text-[var(--text-secondary)] mb-1.5 ml-1">Nouveau mot de passe</label>
+              <input
+                type="password"
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+                required
+                minLength={6}
+                autoComplete="new-password"
+                className="w-full bg-[var(--bg-input)] border border-[var(--border-subtle)] text-[var(--text-primary)] rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-[var(--accent-purple)]"
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-[var(--text-secondary)] mb-1.5 ml-1">Confirmer le mot de passe</label>
+              <input
+                type="password"
+                value={confirmation}
+                onChange={(event) => setConfirmation(event.target.value)}
+                required
+                minLength={6}
+                autoComplete="new-password"
+                className="w-full bg-[var(--bg-input)] border border-[var(--border-subtle)] text-[var(--text-primary)] rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-[var(--accent-purple)]"
+              />
+            </div>
+            {error && <p className="text-sm text-[#f87171] bg-[#f87171]/10 px-3 py-2 rounded-lg border border-[#f87171]/20">{error}</p>}
+            <button
+              type="submit"
+              disabled={saving || loading || !email}
+              className="w-full bg-[var(--accent-purple)] text-[#111] rounded-xl py-2.5 text-sm font-semibold hover:bg-[var(--accent-hover)] transition-all disabled:opacity-50"
+            >
+              {saving ? "Activation..." : "Activer le compte"}
+            </button>
+          </form>
+        )}
+      </div>
+    </div>
+  );
+}
