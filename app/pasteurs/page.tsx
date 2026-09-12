@@ -3,6 +3,7 @@ import { useEffect, useState, useRef } from "react";
 import Image from "next/image";
 import { adminFetch } from "@/lib/api";
 import { useAccess } from "@/lib/access";
+import { scrollToEditForm } from "@/lib/scroll-to-form";
 
 const API = process.env.NEXT_PUBLIC_CEY_WEBSITE_URL ?? "http://localhost:3000";
 
@@ -62,12 +63,13 @@ export default function PasteursPage() {
   function startEdit(p: Pasteur) {
     setEditing(p.id);
     setForm({ name: p.name, role: p.role, description: p.description, photo: p.photo });
+    scrollToEditForm("pasteur-edit-form");
   }
 
   return (
     <div className="animate-fade-in">
       <h1 className="page-title">Pasteurs</h1>
-      {canWrite && <div className="content-card mb-6">
+      {canWrite && <div id="pasteur-edit-form" className="content-card mb-6 scroll-mt-6">
         <h2 className="font-semibold text-[var(--text-primary)] mb-3">{editing ? "Modifier le pasteur" : "Ajouter un pasteur"}</h2>
         <form onSubmit={handleSubmit} className="grid grid-cols-2 gap-3">
           <input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="Nom complet" required className="bg-[var(--bg-input)] border border-[var(--border-subtle)] text-[var(--text-primary)] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[var(--accent-purple)] transition-colors" />

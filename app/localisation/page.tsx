@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { adminFetch } from "@/lib/api";
 import { useAccess } from "@/lib/access";
+import { scrollToEditForm } from "@/lib/scroll-to-form";
 
 const API = process.env.NEXT_PUBLIC_CEY_WEBSITE_URL ?? "http://localhost:3000";
 
@@ -57,6 +58,7 @@ export default function LocalisationPage() {
   function startEdit(item: Localisation) {
     setEditing(item.id);
     setForm({ label: item.label, type: item.type, iframe_url: item.iframe_url, adresse: item.adresse, ordre: item.ordre });
+    scrollToEditForm("localisation-edit-form");
   }
 
   const principal = items.find((i) => i.type === "principal");
@@ -67,7 +69,7 @@ export default function LocalisationPage() {
       <h1 className="page-title">Localisation</h1>
 
       {/* Formulaire */}
-      {canWrite && <div className="content-card">
+      {canWrite && <div id="localisation-edit-form" className="content-card scroll-mt-6">
         <h2 className="font-semibold text-[var(--text-primary)] mb-4">{editing ? "Modifier" : "Ajouter une localisation"}</h2>
         <form onSubmit={handleSubmit} className="grid grid-cols-2 gap-3">
           <div>

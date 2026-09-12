@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { adminFetch } from "@/lib/api";
 import { useAccess } from "@/lib/access";
+import { scrollToEditForm } from "@/lib/scroll-to-form";
 
 const API = process.env.NEXT_PUBLIC_CEY_WEBSITE_URL ?? "http://localhost:3000";
 
@@ -60,6 +61,7 @@ export default function AnnoncesPage() {
   function startEditing(annonce: Annonce) {
     setEditing(annonce);
     setText(annonce.text);
+    scrollToEditForm("annonce-edit-form");
   }
 
   function cancelEditing() {
@@ -79,7 +81,7 @@ export default function AnnoncesPage() {
   return (
     <div className="animate-fade-in">
       <h1 className="page-title">Annonces</h1>
-      {canWrite && <div className="content-card mb-6">
+      {canWrite && <div id="annonce-edit-form" className="content-card mb-6 scroll-mt-6">
         <h2 className="font-semibold text-[var(--text-primary)] mb-3">
           {editing ? "Modifier l'annonce" : "Nouvelle annonce"}
         </h2>

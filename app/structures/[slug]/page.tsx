@@ -5,6 +5,7 @@ import { useParams } from "next/navigation";
 import Link from "next/link";
 import { adminFetch } from "@/lib/api";
 import { useAccess } from "@/lib/access";
+import { scrollToEditForm } from "@/lib/scroll-to-form";
 
 const API = process.env.NEXT_PUBLIC_CEY_WEBSITE_URL ?? "http://localhost:3000";
 
@@ -144,6 +145,18 @@ export default function StructureDetailPage() {
     await load();
   }
 
+  function startEditActivite(activite: Activite) {
+    setEditingActivite(activite.id);
+    setActiviteForm({ title: activite.title, date: activite.date, description: activite.description, photo: activite.photo, type: activite.type, ordre: activite.ordre });
+    scrollToEditForm("structure-activite-edit-form");
+  }
+
+  function startEditBureau(member: BureauMember) {
+    setEditingBureau(member.id);
+    setBureauForm({ role: member.role, nom: member.nom, mission: member.mission, photo: member.photo, ordre: member.ordre });
+    scrollToEditForm("structure-bureau-edit-form");
+  }
+
   async function handleUploadGalerie(e: React.ChangeEvent<HTMLInputElement>) {
     const files = Array.from(e.target.files ?? []); if (!files.length) return;
     setUploading("galerie");
@@ -227,7 +240,7 @@ export default function StructureDetailPage() {
       {/* Activités */}
       <div className="content-card">
         <h2 className="font-semibold text-[var(--text-primary)] mb-4">Activités</h2>
-        {canWrite && <form onSubmit={handleSubmitActivite} className="grid grid-cols-2 gap-3 mb-6">
+        {canWrite && <form id="structure-activite-edit-form" onSubmit={handleSubmitActivite} className="grid grid-cols-2 gap-3 mb-6 scroll-mt-6">
           <input value={activiteForm.title} onChange={(e) => setActiviteForm({ ...activiteForm, title: e.target.value })} placeholder="Titre" required className="bg-[var(--bg-input)] border border-[var(--border-subtle)] text-[var(--text-primary)] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[var(--accent-purple)] transition-colors" />
           <input value={activiteForm.date} onChange={(e) => setActiviteForm({ ...activiteForm, date: e.target.value })} placeholder="Date (ex: Sam. 12 juillet)" required className="bg-[var(--bg-input)] border border-[var(--border-subtle)] text-[var(--text-primary)] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[var(--accent-purple)] transition-colors" />
           <textarea value={activiteForm.description} onChange={(e) => setActiviteForm({ ...activiteForm, description: e.target.value })} placeholder="Description" rows={2} className="bg-[var(--bg-input)] border border-[var(--border-subtle)] text-[var(--text-primary)] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[var(--accent-purple)] col-span-2 resize-none transition-colors" />
@@ -261,7 +274,7 @@ export default function StructureDetailPage() {
                       </div>
                     </div>
                     <div className="flex gap-2">
-                      {canWrite && <button onClick={() => { setEditingActivite(a.id); setActiviteForm({ title: a.title, date: a.date, description: a.description, photo: a.photo, type: a.type, ordre: a.ordre }); }} className="text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors">Modifier</button>}
+                      {canWrite && <button onClick={() => startEditActivite(a)} className="text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors">Modifier</button>}
                       {canDeleteContent && <button onClick={() => handleDeleteActivite(a.id)} className="text-xs text-[#f87171] hover:text-[#fca5a5] transition-colors">Supprimer</button>}
                     </div>
                   </div>
@@ -284,7 +297,7 @@ export default function StructureDetailPage() {
                       </div>
                     </div>
                     <div className="flex gap-2">
-                      {canWrite && <button onClick={() => { setEditingActivite(a.id); setActiviteForm({ title: a.title, date: a.date, description: a.description, photo: a.photo, type: a.type, ordre: a.ordre }); }} className="text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors">Modifier</button>}
+                      {canWrite && <button onClick={() => startEditActivite(a)} className="text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors">Modifier</button>}
                       {canDeleteContent && <button onClick={() => handleDeleteActivite(a.id)} className="text-xs text-[#f87171] hover:text-[#fca5a5] transition-colors">Supprimer</button>}
                     </div>
                   </div>
@@ -317,7 +330,7 @@ export default function StructureDetailPage() {
         {structure.photo_bureau && <Image src={structure.photo_bureau} alt="bureau" width={640} height={176} className="w-full max-w-lg h-44 object-cover rounded-lg border border-[var(--border-subtle)] mb-6" />}
 
         {/* Membres du bureau */}
-        {canWrite && <form onSubmit={handleSubmitBureau} className="grid grid-cols-2 gap-3 mb-6">
+        {canWrite && <form id="structure-bureau-edit-form" onSubmit={handleSubmitBureau} className="grid grid-cols-2 gap-3 mb-6 scroll-mt-6">
           <input value={bureauForm.role} onChange={(e) => setBureauForm({ ...bureauForm, role: e.target.value })} placeholder="Rôle (ex: Responsable)" required className="bg-[var(--bg-input)] border border-[var(--border-subtle)] text-[var(--text-primary)] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[var(--accent-purple)] transition-colors" />
           <input value={bureauForm.nom} onChange={(e) => setBureauForm({ ...bureauForm, nom: e.target.value })} placeholder="Nom complet" className="bg-[var(--bg-input)] border border-[var(--border-subtle)] text-[var(--text-primary)] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[var(--accent-purple)] transition-colors" />
           <textarea value={bureauForm.mission} onChange={(e) => setBureauForm({ ...bureauForm, mission: e.target.value })} placeholder="Mission / description du rôle" rows={2} className="bg-[var(--bg-input)] border border-[var(--border-subtle)] text-[var(--text-primary)] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[var(--accent-purple)] col-span-2 resize-none transition-colors" />
@@ -344,7 +357,7 @@ export default function StructureDetailPage() {
                 </div>
               </div>
               <div className="flex gap-2">
-                {canWrite && <button onClick={() => { setEditingBureau(m.id); setBureauForm({ role: m.role, nom: m.nom, mission: m.mission, photo: m.photo, ordre: m.ordre }); }} className="text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors">Modifier</button>}
+                {canWrite && <button onClick={() => startEditBureau(m)} className="text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors">Modifier</button>}
                 {canDeleteContent && <button onClick={() => handleDeleteBureau(m.id)} className="text-xs text-[#f87171] hover:text-[#fca5a5] transition-colors">Supprimer</button>}
               </div>
             </div>

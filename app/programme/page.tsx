@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { adminFetch } from "@/lib/api";
 import { useAccess } from "@/lib/access";
+import { scrollToEditForm } from "@/lib/scroll-to-form";
 
 const API = process.env.NEXT_PUBLIC_CEY_WEBSITE_URL ?? "http://localhost:3000";
 
@@ -46,12 +47,13 @@ export default function ProgrammePage() {
   function startEdit(item: ProgramItem) {
     setEditing(item.id);
     setForm({ day: item.day, title: item.title, hours: item.hours, ordre: item.ordre });
+    scrollToEditForm("programme-edit-form");
   }
 
   return (
     <div className="animate-fade-in">
       <h1 className="page-title mb-6">Programme hebdomadaire</h1>
-      {canWrite && <div className="content-card mb-6">
+      {canWrite && <div id="programme-edit-form" className="content-card mb-6 scroll-mt-6">
         <h2 className="font-semibold text-[var(--text-primary)] mb-3">{editing ? "Modifier" : "Ajouter un créneau"}</h2>
         <form onSubmit={handleSubmit} className="grid grid-cols-2 gap-3">
           <input value={form.day} onChange={(e) => setForm({ ...form, day: e.target.value })} placeholder="Jour (ex: MARDI)" required className="bg-[var(--bg-input)] border border-[var(--border-subtle)] text-[var(--text-primary)] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[var(--accent-purple)] transition-colors" />
