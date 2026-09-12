@@ -26,6 +26,7 @@ export default function LocalisationPage() {
   const [form, setForm] = useState(empty);
   const [editing, setEditing] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
 
   async function load() {
     const res = await adminFetch(`${API}/api/admin/localisations`);
@@ -38,12 +39,18 @@ export default function LocalisationPage() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (!isAllowedMapUrl(form.iframe_url.trim())) {
+      setError("L'URL doit être une URL Google Maps d'intégration valide.");
+      return;
+    }
+    setError("");
     setLoading(true);
+    const payload = { ...form, iframe_url: form.iframe_url.trim() };
     if (editing) {
-      await adminFetch(`${API}/api/admin/localisations`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: editing, ...form }) });
+      await adminFetch(`${API}/api/admin/localisations`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: editing, ...payload }) });
       setEditing(null);
     } else {
-      await adminFetch(`${API}/api/admin/localisations`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(form) });
+      await adminFetch(`${API}/api/admin/localisations`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
     }
     setForm(empty);
     await load();
@@ -90,6 +97,7 @@ export default function LocalisationPage() {
           <div className="col-span-2">
             <label className="block text-xs text-[var(--text-secondary)] mb-1">URL iframe Google Maps — copiez le lien depuis Google Maps &gt; Partager &gt; Intégrer une carte</label>
             <textarea value={form.iframe_url} onChange={(e) => setForm({ ...form, iframe_url: e.target.value })} placeholder="https://www.google.com/maps/embed?pb=..." required rows={2} className="w-full bg-[var(--bg-input)] border border-[var(--border-subtle)] text-[var(--text-primary)] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[var(--accent-purple)] resize-none transition-colors" />
+            {error && <p className="text-sm text-[#f87171] mt-1">{error}</p>}
           </div>
           {isAllowedMapUrl(form.iframe_url) && (
             <div className="col-span-2">
