@@ -4,6 +4,7 @@ import Image from "next/image";
 import { adminFetch } from "@/lib/api";
 import { useAccess } from "@/lib/access";
 import { scrollToEditForm } from "@/lib/scroll-to-form";
+import { validateImageFile } from "@/lib/upload-validation";
 
 const API = process.env.NEXT_PUBLIC_CEY_WEBSITE_URL ?? "http://localhost:3000";
 
@@ -16,6 +17,7 @@ export default function PasteursPage() {
   const [form, setForm] = useState(empty);
   const [editing, setEditing] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
+  const [uploadError, setUploadError] = useState("");
   const [loading, setLoading] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
 
@@ -31,6 +33,13 @@ export default function PasteursPage() {
   async function handleUpload(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file) return;
+    const validationError = validateImageFile(file);
+    if (validationError) {
+      setUploadError(validationError);
+      if (fileRef.current) fileRef.current.value = "";
+      return;
+    }
+    setUploadError("");
     setUploading(true);
     const fd = new FormData();
     fd.append("file", file);
@@ -78,6 +87,7 @@ export default function PasteursPage() {
           <div className="flex items-center gap-3">
             <input ref={fileRef} type="file" accept="image/*" onChange={handleUpload} className="hidden" />
             <button type="button" onClick={() => fileRef.current?.click()} className="border border-[var(--border-subtle)] text-[var(--text-primary)] rounded-lg px-3 py-2 text-sm hover:bg-[var(--bg-surface-hover)] transition-colors">{uploading ? "Upload..." : "Photo"}</button>
+            {uploadError && <p className="text-xs text-[#f87171]">{uploadError}</p>}
             {form.photo && <Image src={form.photo} alt="" width={40} height={40} className="w-10 h-10 rounded-full object-cover border border-[var(--border-subtle)]" />}
           </div>
           <div className="flex gap-2 col-span-2">

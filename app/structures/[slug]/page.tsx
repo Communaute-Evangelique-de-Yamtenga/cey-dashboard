@@ -6,6 +6,7 @@ import Link from "next/link";
 import { adminFetch } from "@/lib/api";
 import { useAccess } from "@/lib/access";
 import { scrollToEditForm } from "@/lib/scroll-to-form";
+import { validateImageFile } from "@/lib/upload-validation";
 
 const API = process.env.NEXT_PUBLIC_CEY_WEBSITE_URL ?? "http://localhost:3000";
 
@@ -30,6 +31,7 @@ export default function StructureDetailPage() {
   const [bureauForm, setBureauForm] = useState(emptyBureau);
   const [editingBureau, setEditingBureau] = useState<string | null>(null);
   const [uploading, setUploading] = useState<string | null>(null);
+  const [uploadError, setUploadError] = useState("");
   const [saving, setSaving] = useState(false);
 
   const principaleRef = useRef<HTMLInputElement>(null);
@@ -62,6 +64,12 @@ export default function StructureDetailPage() {
   }, [slug]);
 
   async function uploadFile(file: File, folder: string): Promise<string | null> {
+    const validationError = validateImageFile(file);
+    if (validationError) {
+      setUploadError(validationError);
+      return null;
+    }
+    setUploadError("");
     const fd = new FormData();
     fd.append("file", file);
     fd.append("folder", `cey/structures/${folder}`);
@@ -227,6 +235,7 @@ export default function StructureDetailPage() {
           <button onClick={() => principaleRef.current?.click()} disabled={uploading === "principale"} className="bg-[var(--accent-purple)] text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-[var(--accent-hover)] transition-colors disabled:opacity-50">
             {uploading === "principale" ? "Upload..." : structure.photo_principale ? "Remplacer" : "+ Ajouter"}
           </button>
+          {uploadError && <p className="text-xs text-[#f87171]">{uploadError}</p>}
           </>
           )}
         </div>
@@ -251,6 +260,7 @@ export default function StructureDetailPage() {
           <div className="flex items-center gap-2">
             <input ref={activitePhotoRef} type="file" accept="image/*" onChange={handleUploadActivitePhoto} className="hidden" />
             <button type="button" onClick={() => activitePhotoRef.current?.click()} className="border border-[var(--border-subtle)] text-[var(--text-primary)] rounded-lg px-3 py-2 text-sm hover:bg-[var(--bg-surface-hover)] transition-colors">{uploading === "activite_photo" ? "Upload..." : "Photo"}</button>
+            {uploadError && <p className="text-xs text-[#f87171]">{uploadError}</p>}
             {activiteForm.photo && <Image src={activiteForm.photo} alt="" width={40} height={40} className="w-10 h-10 rounded object-cover border border-[var(--border-subtle)]" />}
           </div>
           <div className="flex gap-2 col-span-2 mt-2">
@@ -324,6 +334,7 @@ export default function StructureDetailPage() {
           <button onClick={() => bureauImgRef.current?.click()} disabled={uploading === "bureau_img"} className="bg-[var(--accent-purple)] text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-[var(--accent-hover)] transition-colors disabled:opacity-50">
             {uploading === "bureau_img" ? "Upload..." : structure.photo_bureau ? "Remplacer" : "+ Ajouter"}
           </button>
+          {uploadError && <p className="text-xs text-[#f87171]">{uploadError}</p>}
           </>
           )}
         </div>
@@ -337,6 +348,7 @@ export default function StructureDetailPage() {
           <div className="flex items-center gap-2">
             <input ref={bureauPhotoRef} type="file" accept="image/*" onChange={handleUploadBureauPhoto} className="hidden" />
             <button type="button" onClick={() => bureauPhotoRef.current?.click()} className="border border-[var(--border-subtle)] text-[var(--text-primary)] rounded-lg px-3 py-2 text-sm hover:bg-[var(--bg-surface-hover)] transition-colors">{uploading === "bureau_photo" ? "Upload..." : "Photo"}</button>
+            {uploadError && <p className="text-xs text-[#f87171]">{uploadError}</p>}
             {bureauForm.photo && <Image src={bureauForm.photo} alt="" width={40} height={40} className="w-10 h-10 rounded-full object-cover border border-[var(--border-subtle)]" />}
           </div>
           <div className="flex gap-2">
@@ -375,6 +387,7 @@ export default function StructureDetailPage() {
           <button onClick={() => galerieRef.current?.click()} disabled={uploading === "galerie"} className="bg-[var(--accent-purple)] text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-[var(--accent-hover)] transition-colors disabled:opacity-50">
             {uploading === "galerie" ? "Upload..." : "+ Ajouter des photos"}
           </button>
+          {uploadError && <p className="text-xs text-[#f87171]">{uploadError}</p>}
           </>
           )}
         </div>

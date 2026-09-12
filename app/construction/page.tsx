@@ -3,6 +3,7 @@ import { useEffect, useState, useRef } from "react";
 import Image from "next/image";
 import { adminFetch } from "@/lib/api";
 import { useAccess } from "@/lib/access";
+import { validateImageFile } from "@/lib/upload-validation";
 
 const API = process.env.NEXT_PUBLIC_CEY_WEBSITE_URL ?? "http://localhost:3000";
 
@@ -14,6 +15,7 @@ export default function ConstructionPage() {
   const [templeImg, setTempleImg] = useState<TempleImage | null>(null);
   const [chantierPhotos, setChantierPhotos] = useState<ChantierPhoto[]>([]);
   const [uploading, setUploading] = useState<"temple" | "chantier" | null>(null);
+  const [uploadError, setUploadError] = useState("");
   const [editingCaption, setEditingCaption] = useState<{ id: string; caption: string } | null>(null);
   const templeRef = useRef<HTMLInputElement>(null);
   const chantierRef = useRef<HTMLInputElement>(null);
@@ -32,18 +34,27 @@ export default function ConstructionPage() {
   }, []);
 
   async function uploadFile(file: File, folder: string): Promise<string | null> {
+    const validationError = validateImageFile(file);
+    if (validationError) {
+      setUploadError(validationError);
+      return null;
+    }
     const fd = new FormData();
     fd.append("file", file);
     fd.append("folder", `cey/${folder}`);
     const res = await adminFetch(`${API}/api/admin/upload`, { method: "POST", body: fd });
     const data = await res.json();
-    if (!res.ok || data.error) { alert("Erreur upload : " + (data.error ?? res.status)); return null; }
+    if (!res.ok || data.error) {
+      setUploadError("Erreur lors de l'envoi de l'image.");
+      return null;
+    }
     return data.url;
   }
 
   async function handleTempleUpload(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file) return;
+    setUploadError("");
     setUploading("temple");
     const url = await uploadFile(file, "temple");
     if (!url) { setUploading(null); return; }
@@ -61,6 +72,7 @@ export default function ConstructionPage() {
   async function handleChantierUpload(e: React.ChangeEvent<HTMLInputElement>) {
     const files = Array.from(e.target.files ?? []);
     if (!files.length) return;
+    setUploadError("");
     setUploading("chantier");
     for (const file of files) {
       const url = await uploadFile(file, "chantier");
@@ -96,6 +108,7 @@ export default function ConstructionPage() {
           <button onClick={() => templeRef.current?.click()} disabled={uploading === "temple"} className="bg-[var(--accent-purple)] text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-[var(--accent-hover)] transition-colors disabled:opacity-50">
             {uploading === "temple" ? "Upload..." : templeImg ? "Remplacer" : "+ Ajouter"}
           </button>
+          {uploadError && <p className="text-xs text-[#f87171]">{uploadError}</p>}
           </>
           )}
         </div>
@@ -121,6 +134,7 @@ export default function ConstructionPage() {
           <button onClick={() => chantierRef.current?.click()} disabled={uploading === "chantier"} className="bg-[var(--accent-purple)] text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-[var(--accent-hover)] transition-colors disabled:opacity-50">
             {uploading === "chantier" ? "Upload..." : "+ Ajouter des photos"}
           </button>
+          {uploadError && <p className="text-xs text-[#f87171]">{uploadError}</p>}
           </>
           )}
         </div>
