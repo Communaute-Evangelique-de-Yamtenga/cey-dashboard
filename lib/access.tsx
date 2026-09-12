@@ -43,12 +43,12 @@ export function AccessProvider({ children }: { children: React.ReactNode }) {
         const data = await res.json();
         const users = Array.isArray(data) ? data : [];
         const me = users.find((u: { email?: string }) => u.email === userEmail);
-        const resolved = me?.role ? normalizeRole(me.role) : "admin";
+        const resolved = me?.role ? normalizeRole(me.role) : "lecteur";
         setRole(resolved);
         setCurrentRole(resolved);
       } catch {
-        setRole("admin");
-        setCurrentRole("admin");
+        setRole("lecteur");
+        setCurrentRole("lecteur");
       } finally {
         setReady(true);
       }
