@@ -25,6 +25,10 @@ export default function ActivationPage() {
       const refreshToken = hashParams.get("refresh_token");
       let verificationError = "";
 
+      if (window.location.search || window.location.hash) {
+        window.history.replaceState({}, document.title, window.location.pathname);
+      }
+
       if (tokenHash && type) {
         const { error } = await supabase.auth.verifyOtp({
           token_hash: tokenHash,

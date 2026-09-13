@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { adminFetch } from "@/lib/api";
 import { useAccess } from "@/lib/access";
+import { scrollToEditForm } from "@/lib/scroll-to-form";
 
 const API = process.env.NEXT_PUBLIC_CEY_WEBSITE_URL ?? "http://localhost:3000";
 
@@ -11,6 +12,7 @@ export default function AnnoncesPage() {
   const { canWrite, canDeleteContent } = useAccess();
   const [annonces, setAnnonces] = useState<Annonce[]>([]);
   const [text, setText] = useState("");
+  const [editing, setEditing] = useState<Annonce | null>(null);
   const [loading, setLoading] = useState(false);
 
   async function load() {
@@ -36,6 +38,37 @@ export default function AnnoncesPage() {
     setLoading(false);
   }
 
+  async function handleEdit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!editing || !text.trim()) return;
+    setLoading(true);
+    await adminFetch(`${API}/api/admin/annonces`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        id: editing.id,
+        text: text.trim(),
+        date: editing.date,
+        active: editing.active,
+      }),
+    });
+    setEditing(null);
+    setText("");
+    await load();
+    setLoading(false);
+  }
+
+  function startEditing(annonce: Annonce) {
+    setEditing(annonce);
+    setText(annonce.text);
+    scrollToEditForm("annonce-edit-form");
+  }
+
+  function cancelEditing() {
+    setEditing(null);
+    setText("");
+  }
+
   async function handleDelete(id: string) {
     await adminFetch(`${API}/api/admin/annonces`, {
       method: "DELETE",
@@ -48,9 +81,11 @@ export default function AnnoncesPage() {
   return (
     <div className="animate-fade-in">
       <h1 className="page-title">Annonces</h1>
-      {canWrite && <div className="content-card mb-6">
-        <h2 className="font-semibold text-[var(--text-primary)] mb-3">Nouvelle annonce</h2>
-        <form onSubmit={handleAdd} className="flex gap-3">
+      {canWrite && <div id="annonce-edit-form" className="content-card mb-6 scroll-mt-6">
+        <h2 className="font-semibold text-[var(--text-primary)] mb-3">
+          {editing ? "Modifier l'annonce" : "Nouvelle annonce"}
+        </h2>
+        <form onSubmit={editing ? handleEdit : handleAdd} className="flex gap-3">
           <textarea
             value={text}
             onChange={(e) => setText(e.target.value)}
@@ -59,8 +94,9 @@ export default function AnnoncesPage() {
             className="flex-1 bg-[var(--bg-input)] border border-[var(--border-subtle)] text-[var(--text-primary)] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[var(--accent-purple)] resize-none transition-colors"
           />
           <button type="submit" disabled={loading} className="bg-[var(--accent-purple)] text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-[var(--accent-hover)] transition-colors disabled:opacity-50 self-end">
-            Publier
+            {editing ? "Enregistrer" : "Publier"}
           </button>
+          {editing && <button type="button" onClick={cancelEditing} className="text-sm text-[var(--text-secondary)] hover:text-[var(--text-primary)] self-end px-2">Annuler</button>}
         </form>
       </div>}
       <div className="content-card !p-0 divide-y divide-[var(--border-subtle)] overflow-hidden">
@@ -71,7 +107,10 @@ export default function AnnoncesPage() {
               <p className="text-sm text-[var(--text-primary)]">{a.text}</p>
               <p className="text-xs text-[var(--text-secondary)] mt-1">{a.date}</p>
             </div>
-            {canDeleteContent && <button onClick={() => handleDelete(a.id)} className="text-xs text-[#f87171] hover:text-[#fca5a5] transition-colors shrink-0">Supprimer</button>}
+            <div className="flex items-center gap-3 shrink-0">
+              {canWrite && <button onClick={() => startEditing(a)} className="text-xs text-[var(--accent-purple)] hover:text-[var(--accent-hover)] transition-colors">Modifier</button>}
+              {canDeleteContent && <button onClick={() => handleDelete(a.id)} className="text-xs text-[#f87171] hover:text-[#fca5a5] transition-colors">Supprimer</button>}
+            </div>
           </div>
         ))}
       </div>

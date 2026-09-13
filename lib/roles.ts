@@ -51,14 +51,8 @@ let currentRole: AdminRole | null = null;
 
 export function setCurrentRole(role: AdminRole | null) {
   currentRole = role;
-  if (typeof window !== "undefined" && role) {
-    sessionStorage.setItem("cey-admin-role", role);
-  }
 }
 
 export function getCurrentRole(): AdminRole | null {
-  if (currentRole) return currentRole;
-  if (typeof window === "undefined") return null;
-  const stored = sessionStorage.getItem("cey-admin-role");
-  return stored ? normalizeRole(stored) : null;
+  return currentRole;
 }

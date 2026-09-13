@@ -3,6 +3,7 @@ import { useEffect, useState, useRef } from "react";
 import Image from "next/image";
 import { adminFetch } from "@/lib/api";
 import { useAccess } from "@/lib/access";
+import { validateImageFile } from "@/lib/upload-validation";
 
 const API = process.env.NEXT_PUBLIC_CEY_WEBSITE_URL ?? "http://localhost:3000";
 
@@ -13,6 +14,7 @@ export default function HeroImagePage() {
   const [heroImage, setHeroImage] = useState<HeroImage | null>(null);
   const [caption, setCaption] = useState("");
   const [uploading, setUploading] = useState(false);
+  const [uploadError, setUploadError] = useState("");
   const fileRef = useRef<HTMLInputElement>(null);
 
   async function load() {
@@ -29,6 +31,13 @@ export default function HeroImagePage() {
   async function handleUpload(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file) return;
+    const validationError = validateImageFile(file);
+    if (validationError) {
+      setUploadError(validationError);
+      if (fileRef.current) fileRef.current.value = "";
+      return;
+    }
+    setUploadError("");
     setUploading(true);
     const fd = new FormData();
     fd.append("file", file);
@@ -81,6 +90,7 @@ export default function HeroImagePage() {
           >
             {uploading ? "Upload..." : heroImage ? "Remplacer" : "+ Ajouter"}
           </button>
+          {uploadError && <p className="text-xs text-[#f87171]">{uploadError}</p>}
           </>
           )}
         </div>

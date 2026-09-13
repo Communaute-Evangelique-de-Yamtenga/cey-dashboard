@@ -128,7 +128,7 @@ export default function UtilisateursPage() {
     const res = await adminFetch(`${API}/api/admin/utilisateurs`, {
       method: "DELETE",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id: pendingDelete.id, password: deletePassword }),
+      body: JSON.stringify({ id: pendingDelete.id }),
     });
     const data = await res.json();
     if (data.error || !res.ok) {
@@ -177,7 +177,6 @@ export default function UtilisateursPage() {
       body: JSON.stringify({
         id: pendingRoleChange.id,
         role: pendingRoleChange.role,
-        password: reauthPassword,
       }),
     });
     const data = await res.json();

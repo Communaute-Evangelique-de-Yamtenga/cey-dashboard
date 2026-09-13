@@ -13,7 +13,7 @@ const geist = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
 const SAVED_SESSIONS_KEY = "cey-admin-saved-sessions";
 const SESSION_MAX_AGE = 7 * 24 * 60 * 60 * 1000;
 
-type SavedSession = { session: Session; expiresAt: number };
+type SavedSession = { email: string; expiresAt: number };
 type ContactMessage = { lu: boolean };
 
 const nav = [
@@ -83,16 +83,23 @@ function AppShell({ children }: { children: React.ReactNode }) {
     if (typeof window === "undefined") return [];
     try {
       const saved = JSON.parse(localStorage.getItem(SAVED_SESSIONS_KEY) || "[]");
-      return Array.isArray(saved) ? saved.filter((item): item is SavedSession => Boolean(item?.session?.user?.email && item?.expiresAt)) : [];
+      if (!Array.isArray(saved)) return [];
+      if (saved.some((item) => item?.session?.access_token || item?.session?.refresh_token)) {
+        localStorage.removeItem(SAVED_SESSIONS_KEY);
+        return [];
+      }
+      return saved.filter((item): item is SavedSession => Boolean(item?.email && item?.expiresAt));
     } catch {
       return [];
     }
   }
 
   function saveSession(session: Session, savedAt: number) {
+    const email = session.user.email;
+    if (!email) return;
     const next = [
-      ...readSavedSessions().filter((item) => item.session.user.id !== session.user.id),
-      { session, expiresAt: savedAt + SESSION_MAX_AGE },
+      ...readSavedSessions().filter((item) => item.email !== email),
+      { email, expiresAt: savedAt + SESSION_MAX_AGE },
     ];
     localStorage.setItem(SAVED_SESSIONS_KEY, JSON.stringify(next));
     setSavedSessions(next);
@@ -335,29 +342,11 @@ function AppShell({ children }: { children: React.ReactNode }) {
     // eslint-disable-next-line react-hooks/purity
     if (currentSession) saveSession(currentSession, Date.now());
 
-    // eslint-disable-next-line react-hooks/purity
-    if (saved.expiresAt <= Date.now()) {
-      setAccountMode("switch");
-      setAccountEmail(saved.session.user.email ?? "");
-      setAccountPassword("");
-      setAccountError("Cette session a expiré. Entrez le mot de passe pour la renouveler.");
-      setShowAddAccountModal(true);
-      return;
-    }
-
-    const { error } = await supabase.auth.setSession({
-      access_token: saved.session.access_token,
-      refresh_token: saved.session.refresh_token,
-    });
-    if (error) {
-      setAccountMode("switch");
-      setAccountEmail(saved.session.user.email ?? "");
-      setAccountPassword("");
-      setAccountError("Cette session est invalide. Entrez le mot de passe pour la renouveler.");
-      setShowAddAccountModal(true);
-      return;
-    }
-    window.location.reload();
+    setAccountMode("switch");
+    setAccountEmail(saved.email);
+    setAccountPassword("");
+    setAccountError("Entrez le mot de passe pour ouvrir cette session.");
+    setShowAddAccountModal(true);
   }
 
   return (
@@ -489,10 +478,10 @@ function AppShell({ children }: { children: React.ReactNode }) {
                       </div>
                       <div className="p-2">
                         {savedSessions
-                          .filter((saved) => saved.session.user.email !== userEmail)
+                          .filter((saved) => saved.email !== userEmail)
                           .map((saved) => (
                             <button
-                              key={saved.session.user.id}
+                              key={saved.email}
                               onClick={() => {
                                 setUserMenuOpen(false);
                                 void handleSwitchAccount(saved);
@@ -500,7 +489,7 @@ function AppShell({ children }: { children: React.ReactNode }) {
                               className="w-full flex items-center gap-3 px-3 py-2.5 text-sm text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] rounded-lg transition-colors cursor-pointer border-none bg-transparent text-left"
                             >
                               <img src="/icones/utilisateur.png" alt="" className="w-5 h-5 object-contain" />
-                              <span className="truncate">{saved.session.user.email}</span>
+                              <span className="truncate">{saved.email}</span>
                             </button>
                           ))}
                         <button

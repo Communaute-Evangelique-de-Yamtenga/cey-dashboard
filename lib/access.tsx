@@ -39,16 +39,15 @@ export function AccessProvider({ children }: { children: React.ReactNode }) {
           return;
         }
 
-        const res = await adminFetch("/api/admin/utilisateurs");
+        const res = await adminFetch("/api/admin/me/role");
+        if (!res.ok) throw new Error("Impossible de résoudre le rôle administrateur.");
         const data = await res.json();
-        const users = Array.isArray(data) ? data : [];
-        const me = users.find((u: { email?: string }) => u.email === userEmail);
-        const resolved = me?.role ? normalizeRole(me.role) : "admin";
+        const resolved = normalizeRole(data?.role);
         setRole(resolved);
         setCurrentRole(resolved);
       } catch {
-        setRole("admin");
-        setCurrentRole("admin");
+        setRole("lecteur");
+        setCurrentRole("lecteur");
       } finally {
         setReady(true);
       }

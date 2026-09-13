@@ -3,6 +3,8 @@ import { useEffect, useState, useRef } from "react";
 import Image from "next/image";
 import { adminFetch } from "@/lib/api";
 import { useAccess } from "@/lib/access";
+import { scrollToEditForm } from "@/lib/scroll-to-form";
+import { validateImageFile } from "@/lib/upload-validation";
 
 const API = process.env.NEXT_PUBLIC_CEY_WEBSITE_URL ?? "http://localhost:3000";
 
@@ -15,6 +17,7 @@ export default function PasteursPage() {
   const [form, setForm] = useState(empty);
   const [editing, setEditing] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
+  const [uploadError, setUploadError] = useState("");
   const [loading, setLoading] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
 
@@ -30,6 +33,13 @@ export default function PasteursPage() {
   async function handleUpload(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file) return;
+    const validationError = validateImageFile(file);
+    if (validationError) {
+      setUploadError(validationError);
+      if (fileRef.current) fileRef.current.value = "";
+      return;
+    }
+    setUploadError("");
     setUploading(true);
     const fd = new FormData();
     fd.append("file", file);
@@ -62,12 +72,13 @@ export default function PasteursPage() {
   function startEdit(p: Pasteur) {
     setEditing(p.id);
     setForm({ name: p.name, role: p.role, description: p.description, photo: p.photo });
+    scrollToEditForm("pasteur-edit-form");
   }
 
   return (
     <div className="animate-fade-in">
       <h1 className="page-title">Pasteurs</h1>
-      {canWrite && <div className="content-card mb-6">
+      {canWrite && <div id="pasteur-edit-form" className="content-card mb-6 scroll-mt-6">
         <h2 className="font-semibold text-[var(--text-primary)] mb-3">{editing ? "Modifier le pasteur" : "Ajouter un pasteur"}</h2>
         <form onSubmit={handleSubmit} className="grid grid-cols-2 gap-3">
           <input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="Nom complet" required className="bg-[var(--bg-input)] border border-[var(--border-subtle)] text-[var(--text-primary)] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[var(--accent-purple)] transition-colors" />
@@ -76,6 +87,7 @@ export default function PasteursPage() {
           <div className="flex items-center gap-3">
             <input ref={fileRef} type="file" accept="image/*" onChange={handleUpload} className="hidden" />
             <button type="button" onClick={() => fileRef.current?.click()} className="border border-[var(--border-subtle)] text-[var(--text-primary)] rounded-lg px-3 py-2 text-sm hover:bg-[var(--bg-surface-hover)] transition-colors">{uploading ? "Upload..." : "Photo"}</button>
+            {uploadError && <p className="text-xs text-[#f87171]">{uploadError}</p>}
             {form.photo && <Image src={form.photo} alt="" width={40} height={40} className="w-10 h-10 rounded-full object-cover border border-[var(--border-subtle)]" />}
           </div>
           <div className="flex gap-2 col-span-2">

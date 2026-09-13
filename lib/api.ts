@@ -4,6 +4,18 @@ import { getCurrentRole, permissionsFor } from "@/lib/roles";
 
 const API = process.env.NEXT_PUBLIC_CEY_WEBSITE_URL ?? "http://localhost:3000";
 
+function resolveApiUrl(endpoint: string) {
+  const url = new URL(endpoint.startsWith("http") ? endpoint : `${API}${endpoint}`);
+  const isLocalHttp = url.protocol === "http:" &&
+    (url.hostname === "localhost" || url.hostname === "127.0.0.1" || url.hostname === "[::1]");
+
+  if (url.protocol !== "https:" && !(process.env.NODE_ENV !== "production" && isLocalHttp)) {
+    throw new Error("L'API d'administration doit utiliser HTTPS hors développement local.");
+  }
+
+  return url.toString();
+}
+
 function forbidden(message: string) {
   return new Response(JSON.stringify({ error: message }), {
     status: 403,
@@ -13,7 +25,7 @@ function forbidden(message: string) {
 
 export async function adminFetch(endpoint: string, options: RequestInit = {}) {
   const method = (options.method || "GET").toUpperCase();
-  const url = endpoint.startsWith("http") ? endpoint : `${API}${endpoint}`;
+  const url = resolveApiUrl(endpoint);
   const isUsers = url.includes("/api/admin/utilisateurs");
   const role = getCurrentRole();
 
