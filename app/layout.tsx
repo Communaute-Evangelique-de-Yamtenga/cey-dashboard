@@ -465,7 +465,7 @@ function AppShell({ children }: { children: React.ReactNode }) {
                   >
                     <img src="/icones/utilisateur.png" alt="" className="w-8 h-8 object-contain" />
                     <span className="topbar-user-name">{userName}</span>
-                    <span className="topbar-user-chevron transition-transform duration-200" style={{ transform: userMenuOpen ? 'rotate(180deg)' : 'rotate(0deg)' }}>▾</span>
+                    <span className={`topbar-user-chevron transition-transform duration-200 ${userMenuOpen ? "rotate-180" : "rotate-0"}`}>▾</span>
                   </button>
 
                   {/* ── User Dropdown ── */}

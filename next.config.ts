@@ -15,7 +15,7 @@ const nextConfig: NextConfig = {
     const contentSecurityPolicy = [
       "default-src 'self'",
       `script-src ${scriptSources.join(" ")}`,
-      "style-src 'self' 'unsafe-inline'",
+      "style-src 'self'",
       "img-src 'self' data: blob: https://res.cloudinary.com https://urqdhcgrvrdjilcpbniy.supabase.co",
       `connect-src 'self' ${supabaseOrigin} ${apiOrigin} https://*.supabase.co`,
       "font-src 'self' data:",
