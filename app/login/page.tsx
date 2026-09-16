@@ -1,14 +1,78 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 
 export default function LoginPage() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const isResetRequest = searchParams.get("reset") === "1";
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [mode, setMode] = useState<"login" | "request" | "verify" | "reset">(
+    isResetRequest ? "verify" : "login"
+  );
+  const [code, setCode] = useState("");
+  const [resetToken, setResetToken] = useState("");
+  const [resetPassword, setResetPassword] = useState("");
+  const [resetConfirmation, setResetConfirmation] = useState("");
+  const [resendSeconds, setResendSeconds] = useState(0);
+
+  const api = process.env.NEXT_PUBLIC_CEY_WEBSITE_URL ?? "http://localhost:3000";
+
+  useEffect(() => {
+    if (!isResetRequest) return;
+
+    let cancelled = false;
+    async function startPasswordReset() {
+      setLoading(true);
+      setError("");
+      const supabase = createClient();
+      const { data: { session } } = await supabase.auth.getSession();
+      const selectedEmail = sessionStorage.getItem("cey-password-reset-email");
+      const sessionEmail = selectedEmail || session?.user.email;
+
+      if (!sessionEmail) {
+        if (!cancelled) {
+          setError("Votre session ne contient pas d'adresse email.");
+          setLoading(false);
+        }
+        return;
+      }
+
+      const response = await fetch(`${api}/api/admin/password-reset/request`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: sessionEmail }),
+      });
+
+      if (!cancelled) {
+        setEmail(sessionEmail);
+        sessionStorage.removeItem("cey-password-reset-email");
+        setMode("verify");
+        setResendSeconds(60);
+        if (!response.ok) {
+          setError("La demande de récupération n'a pas pu être envoyée.");
+        }
+        setLoading(false);
+      }
+    }
+
+    void startPasswordReset();
+    return () => {
+      cancelled = true;
+    };
+  }, [api, isResetRequest]);
+
+  useEffect(() => {
+    if (resendSeconds <= 0) return;
+    const timer = window.setInterval(() => {
+      setResendSeconds((current) => Math.max(0, current - 1));
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [resendSeconds]);
 
   async function handleLogin(e: React.FormEvent) {
     e.preventDefault();
@@ -22,6 +86,7 @@ export default function LoginPage() {
         body: JSON.stringify({ email, password }),
       }
     );
+
     const data = await response.json().catch(() => null);
     if (!response.ok || !data?.session) {
       setError(data?.error || "Email ou mot de passe incorrect.");
@@ -38,6 +103,83 @@ export default function LoginPage() {
     }
   }
 
+  async function requestReset(e: React.FormEvent) {
+    e.preventDefault();
+    setLoading(true);
+    setError("");
+    await fetch(`${api}/api/admin/password-reset/request`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email }),
+    });
+    setMode("verify");
+    setResendSeconds(60);
+    setLoading(false);
+  }
+
+  async function resendCode() {
+    if (resendSeconds > 0) return;
+    setLoading(true);
+    setError("");
+    await fetch(`${api}/api/admin/password-reset/request`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email }),
+    });
+    setResendSeconds(60);
+    setLoading(false);
+  }
+
+  async function verifyResetCode(e: React.FormEvent) {
+    e.preventDefault();
+    setLoading(true);
+    setError("");
+    const response = await fetch(`${api}/api/admin/password-reset/verify`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email, code }),
+    });
+    const data = await response.json().catch(() => null);
+    if (!response.ok || !data?.resetToken) {
+      setError(data?.error || "Code invalide ou expiré.");
+    } else {
+      setResetToken(data.resetToken);
+      setMode("reset");
+      setCode("");
+    }
+    setLoading(false);
+  }
+
+  async function completeReset(e: React.FormEvent) {
+    e.preventDefault();
+    if (resetPassword.length < 6) {
+      setError("Le mot de passe doit contenir au moins 6 caractères.");
+      return;
+    }
+    if (resetPassword !== resetConfirmation) {
+      setError("Les mots de passe ne correspondent pas.");
+      return;
+    }
+    setLoading(true);
+    setError("");
+    const response = await fetch(`${api}/api/admin/password-reset/complete`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ resetToken, password: resetPassword }),
+    });
+    const data = await response.json().catch(() => null);
+    if (!response.ok) {
+      setError(data?.error || "La récupération a échoué.");
+    } else {
+      setMode("login");
+      setPassword("");
+      setResetPassword("");
+      setResetConfirmation("");
+      setError("Mot de passe modifié. Vous pouvez vous connecter.");
+    }
+    setLoading(false);
+  }
+
   return (
     <div className="min-h-screen bg-[var(--bg-body)] flex items-center justify-center animate-fade-in relative overflow-hidden">
       {/* Decorative background elements */}
@@ -51,7 +193,7 @@ export default function LoginPage() {
           <h1 className="text-2xl font-bold text-[var(--text-primary)] tracking-tight">CEY Admin</h1>
           <p className="text-sm text-[var(--text-secondary)] mt-2">Connectez-vous pour continuer</p>
         </div>
-        <form onSubmit={handleLogin} autoComplete="off" className="space-y-5">
+        {mode === "login" && <form onSubmit={handleLogin} autoComplete="off" className="space-y-5">
           <div>
             <label className="block text-sm font-medium text-[var(--text-secondary)] mb-1.5 ml-1">Email</label>
             <input
@@ -81,7 +223,37 @@ export default function LoginPage() {
           >
             {loading ? "Connexion en cours..." : "Se connecter"}
           </button>
+          <button type="button" onClick={() => { setMode("request"); setError(""); }} className="w-full text-sm text-[var(--accent-purple-light)] hover:underline">
+            Mot de passe oublié ?
+          </button>
         </form>
+        }
+        {mode === "request" && <form onSubmit={requestReset} className="space-y-5">
+          <p className="text-sm text-[var(--text-secondary)]">Saisissez l’adresse email de votre compte administrateur.</p>
+          <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required placeholder="Email" className="w-full bg-[var(--bg-input)] border border-[var(--border-subtle)] text-[var(--text-primary)] rounded-xl px-4 py-2.5 text-sm" />
+          <button type="submit" disabled={loading} className="w-full bg-[var(--accent-purple)] text-[#111] rounded-xl py-2.5 text-sm font-semibold disabled:opacity-50">
+            {loading ? "Envoi..." : "Recevoir le code"}
+          </button>
+          <button type="button" onClick={() => { setMode("login"); setError(""); }} className="w-full text-sm text-[var(--text-secondary)]">Retour à la connexion</button>
+        </form>}
+        {mode === "verify" && <form onSubmit={verifyResetCode} className="space-y-5">
+          <p className="text-sm text-[var(--text-secondary)]">
+            Un code à 6 chiffres a été envoyé à <strong className="text-[var(--text-primary)]">{email}</strong>. Il expire dans 10 minutes.
+          </p>
+          <input inputMode="numeric" pattern="[0-9]{6}" maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} required placeholder="Code à 6 chiffres" className="w-full bg-[var(--bg-input)] border border-[var(--border-subtle)] text-[var(--text-primary)] rounded-xl px-4 py-2.5 text-sm tracking-[0.35em]" />
+          {error && <p className="text-sm text-[#f87171] bg-[#f87171]/10 px-3 py-2 rounded-lg">{error}</p>}
+          <button type="submit" disabled={loading} className="w-full bg-[var(--accent-purple)] text-[#111] rounded-xl py-2.5 text-sm font-semibold disabled:opacity-50">{loading ? "Vérification..." : "Vérifier le code"}</button>
+          <button type="button" disabled={loading || resendSeconds > 0} onClick={() => void resendCode()} className="w-full text-sm text-[var(--accent-purple-light)] disabled:opacity-50">
+            {resendSeconds > 0 ? `Renvoyer le code dans ${resendSeconds}s` : "Renvoyer le code"}
+          </button>
+        </form>}
+        {mode === "reset" && <form onSubmit={completeReset} className="space-y-5">
+          <p className="text-sm text-[var(--text-secondary)]">Définissez votre nouveau mot de passe.</p>
+          <input type="password" value={resetPassword} onChange={(e) => setResetPassword(e.target.value)} required minLength={6} autoComplete="new-password" placeholder="Nouveau mot de passe" className="w-full bg-[var(--bg-input)] border border-[var(--border-subtle)] text-[var(--text-primary)] rounded-xl px-4 py-2.5 text-sm" />
+          <input type="password" value={resetConfirmation} onChange={(e) => setResetConfirmation(e.target.value)} required minLength={6} autoComplete="new-password" placeholder="Confirmer le mot de passe" className="w-full bg-[var(--bg-input)] border border-[var(--border-subtle)] text-[var(--text-primary)] rounded-xl px-4 py-2.5 text-sm" />
+          {error && <p className="text-sm text-[#f87171] bg-[#f87171]/10 px-3 py-2 rounded-lg">{error}</p>}
+          <button type="submit" disabled={loading} className="w-full bg-[var(--accent-purple)] text-[#111] rounded-xl py-2.5 text-sm font-semibold disabled:opacity-50">{loading ? "Enregistrement..." : "Définir le mot de passe"}</button>
+        </form>}
       </div>
     </div>
   );

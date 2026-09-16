@@ -611,6 +611,17 @@ function AppShell({ children }: { children: React.ReactNode }) {
                     className="w-full bg-[var(--bg-input)] border border-[var(--border-subtle)] text-[var(--text-primary)] rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-[var(--accent-purple)]"
                   />
                 </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowAddAccountModal(false);
+                    sessionStorage.setItem("cey-password-reset-email", accountEmail.trim().toLowerCase());
+                    window.location.href = "/login?reset=1";
+                  }}
+                  className="w-full text-left text-sm text-[var(--accent-purple-light)] hover:underline"
+                >
+                  Mot de passe oublié ?
+                </button>
                 {accountError && <p className="text-sm text-[#f87171] bg-[#f87171]/10 px-3 py-2 rounded-lg">{accountError}</p>}
                 <div className="flex gap-3 pt-2">
                   <button
