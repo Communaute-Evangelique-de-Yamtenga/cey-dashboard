@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { useRouter, useSearchParams } from "next/navigation";
 
@@ -19,24 +19,31 @@ export default function LoginPage() {
   const [resetPassword, setResetPassword] = useState("");
   const [resetConfirmation, setResetConfirmation] = useState("");
   const [resendSeconds, setResendSeconds] = useState(0);
+  const resetStartedRef = useRef(false);
 
   const api = process.env.NEXT_PUBLIC_CEY_WEBSITE_URL ?? "http://localhost:3000";
 
+  function createRequestSignal() {
+    const controller = new AbortController();
+    window.setTimeout(() => controller.abort(), 15000);
+    return controller.signal;
+  }
+
   useEffect(() => {
-    if (!isResetRequest) return;
+    if (!isResetRequest || resetStartedRef.current) return;
+    resetStartedRef.current = true;
 
     let cancelled = false;
     async function startPasswordReset() {
       setLoading(true);
       setError("");
-      const supabase = createClient();
-      const { data: { session } } = await supabase.auth.getSession();
       const selectedEmail = sessionStorage.getItem("cey-password-reset-email");
-      const sessionEmail = selectedEmail || session?.user.email;
+      const sessionEmail = selectedEmail;
+      if (sessionEmail) setEmail(sessionEmail);
 
       if (!sessionEmail) {
         if (!cancelled) {
-          setError("Votre session ne contient pas d'adresse email.");
+          setError("Le compte à récupérer n'a pas été sélectionné.");
           setLoading(false);
         }
         return;
@@ -46,21 +53,28 @@ export default function LoginPage() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email: sessionEmail }),
+        signal: createRequestSignal(),
       });
 
       if (!cancelled) {
         setEmail(sessionEmail);
-        sessionStorage.removeItem("cey-password-reset-email");
         setMode("verify");
         setResendSeconds(60);
         if (!response.ok) {
           setError("La demande de récupération n'a pas pu être envoyée.");
         }
-        setLoading(false);
       }
+      setLoading(false);
     }
 
-    void startPasswordReset();
+    void startPasswordReset().catch((error) => {
+      if (!cancelled) {
+        setError(error instanceof DOMException && error.name === "AbortError"
+          ? "Le serveur ne répond pas. Vérifiez que cey-website est démarré."
+          : "La demande de récupération a échoué.");
+      }
+      setLoading(false);
+    });
     return () => {
       cancelled = true;
     };
@@ -107,47 +121,69 @@ export default function LoginPage() {
     e.preventDefault();
     setLoading(true);
     setError("");
-    await fetch(`${api}/api/admin/password-reset/request`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email }),
-    });
-    setMode("verify");
-    setResendSeconds(60);
-    setLoading(false);
+    try {
+      const response = await fetch(`${api}/api/admin/password-reset/request`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email }),
+        signal: createRequestSignal(),
+      });
+      if (!response.ok) setError("La demande de récupération a échoué.");
+      else {
+        setMode("verify");
+        setResendSeconds(60);
+      }
+    } catch {
+      setError("Le serveur ne répond pas. Vérifiez que cey-website est démarré.");
+    } finally {
+      setLoading(false);
+    }
   }
 
   async function resendCode() {
     if (resendSeconds > 0) return;
     setLoading(true);
     setError("");
-    await fetch(`${api}/api/admin/password-reset/request`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email }),
-    });
-    setResendSeconds(60);
-    setLoading(false);
+    try {
+      const response = await fetch(`${api}/api/admin/password-reset/request`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email }),
+        signal: createRequestSignal(),
+      });
+      if (!response.ok) setError("Le renvoi du code a échoué.");
+      else setResendSeconds(60);
+    } catch {
+      setError("Le serveur ne répond pas. Vérifiez que cey-website est démarré.");
+    } finally {
+      setLoading(false);
+    }
   }
 
   async function verifyResetCode(e: React.FormEvent) {
     e.preventDefault();
     setLoading(true);
     setError("");
-    const response = await fetch(`${api}/api/admin/password-reset/verify`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email, code }),
-    });
-    const data = await response.json().catch(() => null);
-    if (!response.ok || !data?.resetToken) {
-      setError(data?.error || "Code invalide ou expiré.");
-    } else {
-      setResetToken(data.resetToken);
-      setMode("reset");
-      setCode("");
+    try {
+      const response = await fetch(`${api}/api/admin/password-reset/verify`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, code }),
+        signal: createRequestSignal(),
+      });
+      const data = await response.json().catch(() => null);
+      if (!response.ok || !data?.resetToken) {
+        setError(data?.error || "Code invalide ou expiré.");
+      } else {
+        setResetToken(data.resetToken);
+        setMode("reset");
+        setCode("");
+      }
+    } catch {
+      setError("Le serveur ne répond pas. Vérifiez que cey-website est démarré.");
+    } finally {
+      setLoading(false);
     }
-    setLoading(false);
   }
 
   async function completeReset(e: React.FormEvent) {
@@ -171,6 +207,7 @@ export default function LoginPage() {
     if (!response.ok) {
       setError(data?.error || "La récupération a échoué.");
     } else {
+      sessionStorage.removeItem("cey-password-reset-email");
       setMode("login");
       setPassword("");
       setResetPassword("");
@@ -234,7 +271,7 @@ export default function LoginPage() {
           <button type="submit" disabled={loading} className="w-full bg-[var(--accent-purple)] text-[#111] rounded-xl py-2.5 text-sm font-semibold disabled:opacity-50">
             {loading ? "Envoi..." : "Recevoir le code"}
           </button>
-          <button type="button" onClick={() => { setMode("login"); setError(""); }} className="w-full text-sm text-[var(--text-secondary)]">Retour à la connexion</button>
+          <button type="button" onClick={() => { sessionStorage.removeItem("cey-password-reset-email"); setMode("login"); setError(""); }} className="w-full text-sm text-[var(--text-secondary)]">Retour à la connexion</button>
         </form>}
         {mode === "verify" && <form onSubmit={verifyResetCode} className="space-y-5">
           <p className="text-sm text-[var(--text-secondary)]">
