@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import type { EmailOtpType } from "@supabase/supabase-js";
 import { useRouter } from "next/navigation";
@@ -12,8 +12,12 @@ export default function ActivationPage() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const activationCheckStarted = useRef(false);
 
   useEffect(() => {
+    if (activationCheckStarted.current) return;
+    activationCheckStarted.current = true;
+
     async function loadSession() {
       const supabase = createClient();
       const params = new URLSearchParams(window.location.search);
@@ -24,6 +28,7 @@ export default function ActivationPage() {
       const accessToken = hashParams.get("access_token");
       const refreshToken = hashParams.get("refresh_token");
       let verificationError = "";
+      let verificationSucceeded = false;
 
       if (window.location.search || window.location.hash) {
         window.history.replaceState({}, document.title, window.location.pathname);
@@ -35,19 +40,22 @@ export default function ActivationPage() {
           type: type as EmailOtpType,
         });
         verificationError = error?.message ?? "";
+        verificationSucceeded = !error;
       } else if (code) {
         const { error } = await supabase.auth.exchangeCodeForSession(code);
         verificationError = error?.message ?? "";
+        verificationSucceeded = !error;
       } else if (accessToken && refreshToken) {
         const { error } = await supabase.auth.setSession({
           access_token: accessToken,
           refresh_token: refreshToken,
         });
         verificationError = error?.message ?? "";
+        verificationSucceeded = !error;
       }
 
       const { data: { session } } = await supabase.auth.getSession();
-      if (!session?.user) {
+      if (!verificationSucceeded || !session?.user) {
         setError(verificationError || "Ce lien d’invitation est invalide ou a expiré. Demandez une nouvelle invitation.");
       } else {
         await supabase.auth.updateUser({
@@ -79,15 +87,20 @@ export default function ActivationPage() {
 
     setSaving(true);
     const supabase = createClient();
-    const { error: updateError } = await supabase.auth.updateUser({
-      password,
-      data: {
-        ...((await supabase.auth.getUser()).data.user?.user_metadata ?? {}),
-        activation_completed: true,
-      },
-    });
-    if (updateError) {
-      setError(updateError.message);
+    const { data: { session } } = await supabase.auth.getSession();
+    const activationResponse = await fetch(
+      `${process.env.NEXT_PUBLIC_CEY_WEBSITE_URL ?? "http://localhost:3000"}/api/admin/activation`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...(session?.access_token ? { Authorization: `Bearer ${session.access_token}` } : {}),
+        },
+        body: JSON.stringify({ password }),
+      }
+    );
+    if (!activationResponse.ok) {
+      setError("Le mot de passe a été défini, mais l'activation du compte n'a pas pu être enregistrée.");
       setSaving(false);
       return;
     }
