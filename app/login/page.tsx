@@ -14,15 +14,27 @@ export default function LoginPage() {
     e.preventDefault();
     setLoading(true);
     setError("");
-    const supabase = createClient();
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
-    if (error) {
-      setError(error.message.toLowerCase().includes("confirm")
-        ? "Veuillez confirmer votre adresse email avant de vous connecter."
-        : "Email ou mot de passe incorrect.");
+    const response = await fetch(
+      `${process.env.NEXT_PUBLIC_CEY_WEBSITE_URL ?? "http://localhost:3000"}/api/admin/login`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, password }),
+      }
+    );
+    const data = await response.json().catch(() => null);
+    if (!response.ok || !data?.session) {
+      setError(data?.error || "Email ou mot de passe incorrect.");
       setLoading(false);
     } else {
-      router.push("/");
+      const supabase = createClient();
+      const { error: sessionError } = await supabase.auth.setSession(data.session);
+      if (sessionError) {
+        setError("La session n'a pas pu être ouverte. Réessayez.");
+        setLoading(false);
+      } else {
+        router.push("/");
+      }
     }
   }
 

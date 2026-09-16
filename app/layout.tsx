@@ -318,13 +318,24 @@ function AppShell({ children }: { children: React.ReactNode }) {
     const { data: { session: currentSession } } = await supabase.auth.getSession();
     // eslint-disable-next-line react-hooks/purity
     if (currentSession) saveSession(currentSession, Date.now());
-    const { error } = await supabase.auth.signInWithPassword({
-      email: accountEmail,
-      password: accountPassword,
-    });
+    const response = await fetch(
+      `${process.env.NEXT_PUBLIC_CEY_WEBSITE_URL ?? "http://localhost:3000"}/api/admin/login`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: accountEmail, password: accountPassword }),
+      }
+    );
+    const data = await response.json().catch(() => null);
+    if (!response.ok || !data?.session) {
+      setAccountError(data?.error || "Email ou mot de passe incorrect.");
+      setIsSigningInAccount(false);
+      return;
+    }
 
-    if (error) {
-      setAccountError("Email ou mot de passe incorrect.");
+    const { error: sessionError } = await supabase.auth.setSession(data.session);
+    if (sessionError) {
+      setAccountError("La session n'a pas pu être ouverte. Réessayez.");
       setIsSigningInAccount(false);
       return;
     }
