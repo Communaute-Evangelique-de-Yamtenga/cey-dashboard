@@ -27,6 +27,10 @@ export async function adminFetch(endpoint: string, options: RequestInit = {}) {
   const method = (options.method || "GET").toUpperCase();
   const url = resolveApiUrl(endpoint);
   const isUsers = url.includes("/api/admin/utilisateurs");
+  const isExpiredInvitationRemoval = isUsers &&
+    method === "DELETE" &&
+    typeof options.body === "string" &&
+    options.body.includes('"expiredInvitation":true');
   const role = getCurrentRole();
 
   if (role && method !== "GET" && method !== "HEAD") {
@@ -37,7 +41,7 @@ export async function adminFetch(endpoint: string, options: RequestInit = {}) {
     if (isUsers && !access.canManageUsers) {
       return forbidden("Vous n'avez pas le droit de gérer les administrateurs.");
     }
-    if (isUsers && method === "DELETE" && !access.canDeleteUsers) {
+    if (isUsers && method === "DELETE" && !access.canDeleteUsers && !isExpiredInvitationRemoval) {
       return forbidden("Seul un Super Admin peut supprimer un administrateur.");
     }
     if (!isUsers && method === "DELETE" && !access.canDeleteContent) {

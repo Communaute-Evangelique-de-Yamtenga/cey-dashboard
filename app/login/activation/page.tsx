@@ -50,6 +50,12 @@ export default function ActivationPage() {
       if (!session?.user) {
         setError(verificationError || "Ce lien d’invitation est invalide ou a expiré. Demandez une nouvelle invitation.");
       } else {
+        await supabase.auth.updateUser({
+          data: {
+            ...session.user.user_metadata,
+            activation_started: true,
+          },
+        });
         setEmail(session.user.email ?? "");
       }
       setLoading(false);
@@ -73,7 +79,13 @@ export default function ActivationPage() {
 
     setSaving(true);
     const supabase = createClient();
-    const { error: updateError } = await supabase.auth.updateUser({ password });
+    const { error: updateError } = await supabase.auth.updateUser({
+      password,
+      data: {
+        ...((await supabase.auth.getUser()).data.user?.user_metadata ?? {}),
+        activation_completed: true,
+      },
+    });
     if (updateError) {
       setError(updateError.message);
       setSaving(false);
