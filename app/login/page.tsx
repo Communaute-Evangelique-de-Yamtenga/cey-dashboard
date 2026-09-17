@@ -177,22 +177,27 @@ export default function LoginPage() {
     }
     setLoading(true);
     setError("");
-    const response = await postApi("/api/admin/password-reset/complete", {
-      resetToken,
-      password: resetPassword,
-    });
-    const data = await response.json().catch(() => null);
-    if (!response.ok) {
-      setError(data?.error || "La récupération a échoué.");
-    } else {
-      sessionStorage.removeItem("cey-password-reset-email");
-      setMode("login");
-      setPassword("");
-      setResetPassword("");
-      setResetConfirmation("");
-      setError("Mot de passe modifié. Vous pouvez vous connecter.");
+    try {
+      const response = await postApi("/api/admin/password-reset/complete", {
+        resetToken,
+        password: resetPassword,
+      });
+      const data = await response.json().catch(() => null);
+      if (!response.ok) {
+        setError(data?.error || "La récupération a échoué.");
+      } else {
+        sessionStorage.removeItem("cey-password-reset-email");
+        setMode("login");
+        setPassword("");
+        setResetPassword("");
+        setResetConfirmation("");
+        setError("Mot de passe modifié. Vous pouvez vous connecter.");
+      }
+    } catch {
+      setError("Le serveur ne répond pas. Vérifiez que cey-website est démarré.");
+    } finally {
+      setLoading(false);
     }
-    setLoading(false);
   }
 
   return (
