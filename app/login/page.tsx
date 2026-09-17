@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { fetchPasswordResetApi, getWebsiteApiBase } from "@/lib/password-reset-client";
 import { useRouter, useSearchParams } from "next/navigation";
 
 export default function LoginPage() {
@@ -21,12 +22,10 @@ export default function LoginPage() {
   const [resendSeconds, setResendSeconds] = useState(0);
   const resetStartedRef = useRef(false);
 
-  const api = process.env.NEXT_PUBLIC_CEY_WEBSITE_URL ?? "http://localhost:3000";
+  const api = getWebsiteApiBase();
 
-  function createRequestSignal() {
-    const controller = new AbortController();
-    window.setTimeout(() => controller.abort(), 15000);
-    return controller.signal;
+  function postApi(endpoint: string, body: Record<string, string>) {
+    return fetchPasswordResetApi(endpoint, body);
   }
 
   useEffect(() => {
@@ -49,12 +48,7 @@ export default function LoginPage() {
         return;
       }
 
-      const response = await fetch(`${api}/api/admin/password-reset/request`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: sessionEmail }),
-        signal: createRequestSignal(),
-      });
+      const response = await postApi("/api/admin/password-reset/request", { email: sessionEmail });
 
       if (!cancelled) {
         setEmail(sessionEmail);
@@ -122,12 +116,7 @@ export default function LoginPage() {
     setLoading(true);
     setError("");
     try {
-      const response = await fetch(`${api}/api/admin/password-reset/request`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email }),
-        signal: createRequestSignal(),
-      });
+      const response = await postApi("/api/admin/password-reset/request", { email });
       if (!response.ok) setError("La demande de récupération a échoué.");
       else {
         setMode("verify");
@@ -145,12 +134,7 @@ export default function LoginPage() {
     setLoading(true);
     setError("");
     try {
-      const response = await fetch(`${api}/api/admin/password-reset/request`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email }),
-        signal: createRequestSignal(),
-      });
+      const response = await postApi("/api/admin/password-reset/request", { email });
       if (!response.ok) setError("Le renvoi du code a échoué.");
       else setResendSeconds(60);
     } catch {
@@ -165,12 +149,7 @@ export default function LoginPage() {
     setLoading(true);
     setError("");
     try {
-      const response = await fetch(`${api}/api/admin/password-reset/verify`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, code }),
-        signal: createRequestSignal(),
-      });
+      const response = await postApi("/api/admin/password-reset/verify", { email, code });
       const data = await response.json().catch(() => null);
       if (!response.ok || !data?.resetToken) {
         setError(data?.error || "Code invalide ou expiré.");
@@ -198,10 +177,9 @@ export default function LoginPage() {
     }
     setLoading(true);
     setError("");
-    const response = await fetch(`${api}/api/admin/password-reset/complete`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ resetToken, password: resetPassword }),
+    const response = await postApi("/api/admin/password-reset/complete", {
+      resetToken,
+      password: resetPassword,
     });
     const data = await response.json().catch(() => null);
     if (!response.ok) {
