@@ -25,6 +25,7 @@ export default function ActivationPage() {
       const params = new URLSearchParams(window.location.search);
       const tokenHash = params.get("token_hash");
       const type = params.get("type");
+      const invitedEmail = params.get("invited_email");
       const code = params.get("code");
       const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ""));
       const accessToken = hashParams.get("access_token");
@@ -34,10 +35,13 @@ export default function ActivationPage() {
       const hasVerificationParams = Boolean(tokenHash || code || (accessToken && refreshToken));
 
       if (tokenHash && type) {
+        await supabase.auth.signOut({ scope: "local" });
         setPendingTokenHash(tokenHash);
         setPendingTokenType(type as EmailOtpType);
-        verificationSucceeded = true;
+        if (invitedEmail) setEmail(invitedEmail);
         window.history.replaceState({}, document.title, window.location.pathname);
+        setLoading(false);
+        return;
       } else if (code) {
         const { error } = await supabase.auth.exchangeCodeForSession(code);
         verificationError = error?.message ?? "";

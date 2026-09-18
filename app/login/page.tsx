@@ -294,7 +294,7 @@ export default function LoginPage() {
           {error && <p className="text-sm text-[#f87171] bg-[#f87171]/10 px-3 py-2 rounded-lg border border-[#f87171]/20">{error}</p>}
           <button
             type="submit"
-            disabled={loading}
+            disabled={loading || !email.trim() || !password}
             className="w-full bg-[var(--accent-purple)] text-[#111] rounded-xl py-2.5 text-sm font-semibold hover:bg-[var(--accent-hover)] transition-all disabled:opacity-50 mt-2"
           >
             {loading ? "Connexion en cours..." : "Se connecter"}
