@@ -1,7 +1,7 @@
 "use client";
 import { useState, useRef, useEffect, useCallback } from "react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import type { Session } from "@supabase/supabase-js";
 import { adminFetch } from "@/lib/api";
@@ -55,6 +55,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
 
 function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
+  const searchParams = useSearchParams();
   const router = useRouter();
   const access = useAccess();
   const [searchQuery, setSearchQuery] = useState("");
@@ -78,6 +79,25 @@ function AppShell({ children }: { children: React.ReactNode }) {
   const searchRef = useRef<HTMLDivElement>(null);
   const userMenuRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    const shouldRestoreSwitch =
+      searchParams.get("return") === "switch" ||
+      sessionStorage.getItem("cey-password-reset-return") === "switch";
+    if (!shouldRestoreSwitch) return;
+
+    const resetEmail = sessionStorage.getItem("cey-password-reset-email");
+    sessionStorage.removeItem("cey-password-reset-return");
+    if (!resetEmail) return;
+
+    setAccountMode("switch");
+    setAccountEmail(resetEmail);
+    setAccountPassword("");
+    setAccountError("");
+    setShowAddAccountModal(true);
+    sessionStorage.removeItem("cey-password-reset-email");
+    router.replace("/");
+  }, [router, searchParams]);
 
   function readSavedSessions(): SavedSession[] {
     if (typeof window === "undefined") return [];
@@ -356,7 +376,7 @@ function AppShell({ children }: { children: React.ReactNode }) {
     setAccountMode("switch");
     setAccountEmail(saved.email);
     setAccountPassword("");
-    setAccountError("Entrez le mot de passe pour ouvrir cette session.");
+    setAccountError("");
     setShowAddAccountModal(true);
   }
 
@@ -611,17 +631,6 @@ function AppShell({ children }: { children: React.ReactNode }) {
                     className="w-full bg-[var(--bg-input)] border border-[var(--border-subtle)] text-[var(--text-primary)] rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-[var(--accent-purple)]"
                   />
                 </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setShowAddAccountModal(false);
-                    sessionStorage.setItem("cey-password-reset-email", accountEmail.trim().toLowerCase());
-                    window.location.href = "/login?reset=1";
-                  }}
-                  className="w-full text-left text-sm text-[var(--accent-purple-light)] hover:underline"
-                >
-                  Mot de passe oublié ?
-                </button>
                 {accountError && <p className="text-sm text-[#f87171] bg-[#f87171]/10 px-3 py-2 rounded-lg">{accountError}</p>}
                 <div className="flex gap-3 pt-2">
                   <button
@@ -639,6 +648,20 @@ function AppShell({ children }: { children: React.ReactNode }) {
                     {isSigningInAccount ? "Connexion..." : accountMode === "switch" ? "Changer de compte" : "Se connecter"}
                   </button>
                 </div>
+                {accountMode === "switch" && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowAddAccountModal(false);
+                      sessionStorage.setItem("cey-password-reset-email", accountEmail.trim().toLowerCase());
+                      sessionStorage.setItem("cey-password-reset-return", "switch");
+                      window.location.href = "/login?reset=1&return=switch";
+                    }}
+                    className="w-full text-center text-sm text-[var(--accent-purple-light)] hover:underline"
+                  >
+                    Mot de passe oublié ?
+                  </button>
+                )}
               </form>
             </div>
           </div>

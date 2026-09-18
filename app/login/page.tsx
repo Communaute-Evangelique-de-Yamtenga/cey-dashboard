@@ -8,7 +8,8 @@ export default function LoginPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const isResetRequest = searchParams.get("reset") === "1";
-  const [email, setEmail] = useState("");
+  const activatedEmail = searchParams.get("activated") ?? "";
+  const [email, setEmail] = useState(activatedEmail);
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
@@ -26,6 +27,26 @@ export default function LoginPage() {
 
   function postApi(endpoint: string, body: Record<string, string>) {
     return fetchPasswordResetApi(endpoint, body);
+  }
+
+  function cancelPasswordReset() {
+    const hasSwitchReturnContext =
+      sessionStorage.getItem("cey-password-reset-return") === "switch" ||
+      Boolean(sessionStorage.getItem("cey-password-reset-email"));
+
+    if (hasSwitchReturnContext) {
+      window.location.href = "/?return=switch";
+      return;
+    }
+
+    sessionStorage.removeItem("cey-password-reset-email");
+    setMode("login");
+    setCode("");
+    setResetToken("");
+    setResetPassword("");
+    setResetConfirmation("");
+    setResendSeconds(0);
+    setError("");
   }
 
   useEffect(() => {
@@ -108,6 +129,35 @@ export default function LoginPage() {
       } else {
         router.push("/");
       }
+    }
+  }
+
+  async function startStandardPasswordReset() {
+    const normalizedEmail = email.trim().toLowerCase();
+    sessionStorage.removeItem("cey-password-reset-email");
+    sessionStorage.removeItem("cey-password-reset-return");
+    setError("");
+    if (!normalizedEmail) {
+      setError("Saisissez votre email avant de demander un nouveau mot de passe.");
+      return;
+    }
+
+    setEmail(normalizedEmail);
+    setLoading(true);
+    try {
+      const response = await postApi("/api/admin/password-reset/request", {
+        email: normalizedEmail,
+      });
+      if (!response.ok) {
+        setError("La demande de récupération a échoué.");
+        return;
+      }
+      setMode("verify");
+      setResendSeconds(60);
+    } catch {
+      setError("Le serveur ne répond pas. Vérifiez que cey-website est démarré.");
+    } finally {
+      setLoading(false);
     }
   }
 
@@ -243,7 +293,7 @@ export default function LoginPage() {
           >
             {loading ? "Connexion en cours..." : "Se connecter"}
           </button>
-          <button type="button" onClick={() => { setMode("request"); setError(""); }} className="w-full text-sm text-[var(--accent-purple-light)] hover:underline">
+          <button type="button" disabled={loading} onClick={() => void startStandardPasswordReset()} className="w-full text-sm text-[var(--accent-purple-light)] hover:underline disabled:opacity-50">
             Mot de passe oublié ?
           </button>
         </form>
@@ -254,7 +304,7 @@ export default function LoginPage() {
           <button type="submit" disabled={loading} className="w-full bg-[var(--accent-purple)] text-[#111] rounded-xl py-2.5 text-sm font-semibold disabled:opacity-50">
             {loading ? "Envoi..." : "Recevoir le code"}
           </button>
-          <button type="button" onClick={() => { sessionStorage.removeItem("cey-password-reset-email"); setMode("login"); setError(""); }} className="w-full text-sm text-[var(--text-secondary)]">Retour à la connexion</button>
+          <button type="button" onClick={() => { sessionStorage.removeItem("cey-password-reset-email"); sessionStorage.removeItem("cey-password-reset-return"); setMode("login"); setError(""); }} className="w-full text-sm text-[var(--text-secondary)]">Retour à la connexion</button>
         </form>}
         {mode === "verify" && <form onSubmit={verifyResetCode} className="space-y-5">
           <p className="text-sm text-[var(--text-secondary)]">
@@ -266,6 +316,7 @@ export default function LoginPage() {
           <button type="button" disabled={loading || resendSeconds > 0} onClick={() => void resendCode()} className="w-full text-sm text-[var(--accent-purple-light)] disabled:opacity-50">
             {resendSeconds > 0 ? `Renvoyer le code dans ${resendSeconds}s` : "Renvoyer le code"}
           </button>
+          <button type="button" disabled={loading} onClick={cancelPasswordReset} className="w-full text-sm text-[var(--text-secondary)] disabled:opacity-50">Annuler</button>
         </form>}
         {mode === "reset" && <form onSubmit={completeReset} className="space-y-5">
           <p className="text-sm text-[var(--text-secondary)]">Définissez votre nouveau mot de passe.</p>
@@ -273,6 +324,7 @@ export default function LoginPage() {
           <input type="password" value={resetConfirmation} onChange={(e) => setResetConfirmation(e.target.value)} required minLength={6} autoComplete="new-password" placeholder="Confirmer le mot de passe" className="w-full bg-[var(--bg-input)] border border-[var(--border-subtle)] text-[var(--text-primary)] rounded-xl px-4 py-2.5 text-sm" />
           {error && <p className="text-sm text-[#f87171] bg-[#f87171]/10 px-3 py-2 rounded-lg">{error}</p>}
           <button type="submit" disabled={loading} className="w-full bg-[var(--accent-purple)] text-[#111] rounded-xl py-2.5 text-sm font-semibold disabled:opacity-50">{loading ? "Enregistrement..." : "Définir le mot de passe"}</button>
+          <button type="button" disabled={loading} onClick={cancelPasswordReset} className="w-full text-sm text-[var(--text-secondary)] disabled:opacity-50">Annuler</button>
         </form>}
       </div>
     </div>

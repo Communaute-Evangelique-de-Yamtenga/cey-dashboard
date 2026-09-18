@@ -12,6 +12,8 @@ export default function ActivationPage() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [pendingTokenHash, setPendingTokenHash] = useState("");
+  const [pendingTokenType, setPendingTokenType] = useState<EmailOtpType | null>(null);
   const activationCheckStarted = useRef(false);
 
   useEffect(() => {
@@ -29,22 +31,18 @@ export default function ActivationPage() {
       const refreshToken = hashParams.get("refresh_token");
       let verificationError = "";
       let verificationSucceeded = false;
-
-      if (window.location.search || window.location.hash) {
-        window.history.replaceState({}, document.title, window.location.pathname);
-      }
+      const hasVerificationParams = Boolean(tokenHash || code || (accessToken && refreshToken));
 
       if (tokenHash && type) {
-        const { error } = await supabase.auth.verifyOtp({
-          token_hash: tokenHash,
-          type: type as EmailOtpType,
-        });
-        verificationError = error?.message ?? "";
-        verificationSucceeded = !error;
+        setPendingTokenHash(tokenHash);
+        setPendingTokenType(type as EmailOtpType);
+        verificationSucceeded = true;
+        window.history.replaceState({}, document.title, window.location.pathname);
       } else if (code) {
         const { error } = await supabase.auth.exchangeCodeForSession(code);
         verificationError = error?.message ?? "";
         verificationSucceeded = !error;
+        window.history.replaceState({}, document.title, window.location.pathname);
       } else if (accessToken && refreshToken) {
         const { error } = await supabase.auth.setSession({
           access_token: accessToken,
@@ -52,12 +50,15 @@ export default function ActivationPage() {
         });
         verificationError = error?.message ?? "";
         verificationSucceeded = !error;
+        window.history.replaceState({}, document.title, window.location.pathname);
       }
 
       const { data: { session } } = await supabase.auth.getSession();
-      if (!verificationSucceeded || !session?.user) {
+      const deferredTokenIsValid = Boolean(tokenHash && type && verificationSucceeded);
+      const sessionIsValid = deferredTokenIsValid || (Boolean(session?.user) && (!hasVerificationParams || verificationSucceeded));
+      if (!sessionIsValid) {
         setError(verificationError || "Ce lien d’invitation est invalide ou a expiré. Demandez une nouvelle invitation.");
-      } else {
+      } else if (session) {
         await supabase.auth.updateUser({
           data: {
             ...session.user.user_metadata,
@@ -87,7 +88,27 @@ export default function ActivationPage() {
 
     setSaving(true);
     const supabase = createClient();
+    if (pendingTokenHash && pendingTokenType) {
+      const { error: verificationError } = await supabase.auth.verifyOtp({
+        token_hash: pendingTokenHash,
+        type: pendingTokenType,
+      });
+      if (verificationError) {
+        setError("Ce lien d’invitation est invalide ou a expiré. Demandez une nouvelle invitation.");
+        setSaving(false);
+        return;
+      }
+      setPendingTokenHash("");
+      setPendingTokenType(null);
+    }
     const { data: { session } } = await supabase.auth.getSession();
+    if (!session?.access_token) {
+      setError("La session d’activation est introuvable. Ouvrez le dernier lien reçu.");
+      setSaving(false);
+      return;
+    }
+    const activatedEmail = session.user.email ?? email;
+    setEmail(activatedEmail);
     const activationResponse = await fetch(
       `${process.env.NEXT_PUBLIC_CEY_WEBSITE_URL ?? "http://localhost:3000"}/api/admin/activation`,
       {
@@ -106,7 +127,7 @@ export default function ActivationPage() {
     }
 
     await supabase.auth.signOut({ scope: "local" });
-    router.replace(`/login?activated=${encodeURIComponent(email)}`);
+    router.replace(`/login?activated=${encodeURIComponent(activatedEmail)}`);
   }
 
   return (
@@ -153,7 +174,7 @@ export default function ActivationPage() {
             {error && <p className="text-sm text-[#f87171] bg-[#f87171]/10 px-3 py-2 rounded-lg border border-[#f87171]/20">{error}</p>}
             <button
               type="submit"
-              disabled={saving || loading || !email}
+              disabled={saving || loading}
               className="w-full bg-[var(--accent-purple)] text-[#111] rounded-xl py-2.5 text-sm font-semibold hover:bg-[var(--accent-hover)] transition-all disabled:opacity-50"
             >
               {saving ? "Activation..." : "Activer le compte"}
