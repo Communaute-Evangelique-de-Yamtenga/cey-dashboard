@@ -9,6 +9,7 @@ export default function LoginPage() {
   const searchParams = useSearchParams();
   const isResetRequest = searchParams.get("reset") === "1";
   const activatedEmail = searchParams.get("activated") ?? "";
+  const isActivatedLogin = Boolean(activatedEmail);
   const [email, setEmail] = useState(activatedEmail);
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -134,6 +135,7 @@ export default function LoginPage() {
 
   async function startStandardPasswordReset() {
     const normalizedEmail = email.trim().toLowerCase();
+    const activatedAccountContext = sessionStorage.getItem("cey-activated-account-context");
     sessionStorage.removeItem("cey-password-reset-email");
     sessionStorage.removeItem("cey-password-reset-return");
     setError("");
@@ -147,6 +149,7 @@ export default function LoginPage() {
     try {
       const response = await postApi("/api/admin/password-reset/request", {
         email: normalizedEmail,
+        ...(activatedAccountContext ? { activatedAccountContext } : {}),
       });
       if (!response.ok) {
         setError("La demande de récupération a échoué.");
@@ -154,6 +157,7 @@ export default function LoginPage() {
       }
       setMode("verify");
       setResendSeconds(60);
+      sessionStorage.removeItem("cey-activated-account-context");
     } catch {
       setError("Le serveur ne répond pas. Vérifiez que cey-website est démarré.");
     } finally {
@@ -270,6 +274,7 @@ export default function LoginPage() {
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
+              readOnly={isActivatedLogin}
               required
               className="w-full bg-[var(--bg-input)] border border-[var(--border-subtle)] text-[var(--text-primary)] rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-[var(--accent-purple)] focus:ring-1 focus:ring-[var(--accent-purple)] transition-all"
             />

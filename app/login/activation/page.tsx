@@ -120,12 +120,19 @@ export default function ActivationPage() {
         body: JSON.stringify({ password }),
       }
     );
+    const activationData = await activationResponse.json().catch(() => null);
     if (!activationResponse.ok) {
       setError("Le mot de passe a été défini, mais l'activation du compte n'a pas pu être enregistrée.");
       setSaving(false);
       return;
     }
 
+    if (typeof activationData?.activatedAccountContext !== "string") {
+      setError("Le contexte de récupération n'a pas pu être préparé. Réessayez.");
+      setSaving(false);
+      return;
+    }
+    sessionStorage.setItem("cey-activated-account-context", activationData.activatedAccountContext);
     await supabase.auth.signOut({ scope: "local" });
     router.replace(`/login?activated=${encodeURIComponent(activatedEmail)}`);
   }
