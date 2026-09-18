@@ -642,7 +642,7 @@ function AppShell({ children }: { children: React.ReactNode }) {
                   </button>
                   <button
                     type="submit"
-                    disabled={isSigningInAccount}
+                    disabled={isSigningInAccount || !accountEmail.trim() || !accountPassword}
                     className="flex-1 bg-[var(--accent-purple)] text-white rounded-xl py-2.5 text-sm font-semibold hover:bg-[var(--accent-hover)] transition-colors disabled:opacity-50"
                   >
                     {isSigningInAccount ? "Connexion..." : accountMode === "switch" ? "Changer de compte" : "Se connecter"}

@@ -185,6 +185,7 @@ export default function LoginPage() {
 
   async function resendCode() {
     if (resendSeconds > 0) return;
+    setCode("");
     setLoading(true);
     setError("");
     try {
@@ -306,7 +307,7 @@ export default function LoginPage() {
         {mode === "request" && <form onSubmit={requestReset} className="space-y-5">
           <p className="text-sm text-[var(--text-secondary)]">Saisissez l’adresse email de votre compte administrateur.</p>
           <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required placeholder="Email" className="w-full bg-[var(--bg-input)] border border-[var(--border-subtle)] text-[var(--text-primary)] rounded-xl px-4 py-2.5 text-sm" />
-          <button type="submit" disabled={loading} className="w-full bg-[var(--accent-purple)] text-[#111] rounded-xl py-2.5 text-sm font-semibold disabled:opacity-50">
+          <button type="submit" disabled={loading || !email.trim()} className="w-full bg-[var(--accent-purple)] text-[#111] rounded-xl py-2.5 text-sm font-semibold disabled:opacity-50">
             {loading ? "Envoi..." : "Recevoir le code"}
           </button>
           <button type="button" onClick={() => { sessionStorage.removeItem("cey-password-reset-email"); sessionStorage.removeItem("cey-password-reset-return"); setMode("login"); setError(""); }} className="w-full text-sm text-[var(--text-secondary)]">Retour à la connexion</button>
@@ -317,7 +318,7 @@ export default function LoginPage() {
           </p>
           <input inputMode="numeric" pattern="[0-9]{6}" maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} required placeholder="Code à 6 chiffres" className="w-full bg-[var(--bg-input)] border border-[var(--border-subtle)] text-[var(--text-primary)] rounded-xl px-4 py-2.5 text-sm tracking-[0.35em]" />
           {error && <p className="text-sm text-[#f87171] bg-[#f87171]/10 px-3 py-2 rounded-lg">{error}</p>}
-          <button type="submit" disabled={loading} className="w-full bg-[var(--accent-purple)] text-[#111] rounded-xl py-2.5 text-sm font-semibold disabled:opacity-50">{loading ? "Vérification..." : "Vérifier le code"}</button>
+          <button type="submit" disabled={loading || code.length !== 6} className="w-full bg-[var(--accent-purple)] text-[#111] rounded-xl py-2.5 text-sm font-semibold disabled:opacity-50">{loading ? "Vérification..." : "Vérifier le code"}</button>
           <button type="button" disabled={loading || resendSeconds > 0} onClick={() => void resendCode()} className="w-full text-sm text-[var(--accent-purple-light)] disabled:opacity-50">
             {resendSeconds > 0 ? `Renvoyer le code dans ${resendSeconds}s` : "Renvoyer le code"}
           </button>
@@ -328,7 +329,7 @@ export default function LoginPage() {
           <input type="password" value={resetPassword} onChange={(e) => setResetPassword(e.target.value)} required minLength={6} autoComplete="new-password" placeholder="Nouveau mot de passe" className="w-full bg-[var(--bg-input)] border border-[var(--border-subtle)] text-[var(--text-primary)] rounded-xl px-4 py-2.5 text-sm" />
           <input type="password" value={resetConfirmation} onChange={(e) => setResetConfirmation(e.target.value)} required minLength={6} autoComplete="new-password" placeholder="Confirmer le mot de passe" className="w-full bg-[var(--bg-input)] border border-[var(--border-subtle)] text-[var(--text-primary)] rounded-xl px-4 py-2.5 text-sm" />
           {error && <p className="text-sm text-[#f87171] bg-[#f87171]/10 px-3 py-2 rounded-lg">{error}</p>}
-          <button type="submit" disabled={loading} className="w-full bg-[var(--accent-purple)] text-[#111] rounded-xl py-2.5 text-sm font-semibold disabled:opacity-50">{loading ? "Enregistrement..." : "Définir le mot de passe"}</button>
+          <button type="submit" disabled={loading || resetPassword.length < 6 || resetPassword !== resetConfirmation} className="w-full bg-[var(--accent-purple)] text-[#111] rounded-xl py-2.5 text-sm font-semibold disabled:opacity-50">{loading ? "Enregistrement..." : "Définir le mot de passe"}</button>
           <button type="button" disabled={loading} onClick={cancelPasswordReset} className="w-full text-sm text-[var(--text-secondary)] disabled:opacity-50">Annuler</button>
         </form>}
       </div>

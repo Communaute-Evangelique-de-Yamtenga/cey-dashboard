@@ -181,7 +181,13 @@ export default function ActivationPage() {
             {error && <p className="text-sm text-[#f87171] bg-[#f87171]/10 px-3 py-2 rounded-lg border border-[#f87171]/20">{error}</p>}
             <button
               type="submit"
-              disabled={saving || loading}
+              disabled={
+                saving ||
+                loading ||
+                password.length < 6 ||
+                confirmation.length < 6 ||
+                password !== confirmation
+              }
               className="w-full bg-[var(--accent-purple)] text-[#111] rounded-xl py-2.5 text-sm font-semibold hover:bg-[var(--accent-hover)] transition-all disabled:opacity-50"
             >
               {saving ? "Activation..." : "Activer le compte"}
