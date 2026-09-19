@@ -1,7 +1,7 @@
 "use client";
 import { useState, useRef, useEffect, useCallback } from "react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import type { Session } from "@supabase/supabase-js";
 import { adminFetch } from "@/lib/api";
@@ -55,6 +55,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
 
 function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
+  const searchParams = useSearchParams();
   const router = useRouter();
   const access = useAccess();
   const [searchQuery, setSearchQuery] = useState("");
@@ -78,6 +79,25 @@ function AppShell({ children }: { children: React.ReactNode }) {
   const searchRef = useRef<HTMLDivElement>(null);
   const userMenuRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    const shouldRestoreSwitch =
+      searchParams.get("return") === "switch" ||
+      sessionStorage.getItem("cey-password-reset-return") === "switch";
+    if (!shouldRestoreSwitch) return;
+
+    const resetEmail = sessionStorage.getItem("cey-password-reset-email");
+    sessionStorage.removeItem("cey-password-reset-return");
+    if (!resetEmail) return;
+
+    setAccountMode("switch");
+    setAccountEmail(resetEmail);
+    setAccountPassword("");
+    setAccountError("");
+    setShowAddAccountModal(true);
+    sessionStorage.removeItem("cey-password-reset-email");
+    router.replace("/");
+  }, [router, searchParams]);
 
   function readSavedSessions(): SavedSession[] {
     if (typeof window === "undefined") return [];
@@ -318,13 +338,24 @@ function AppShell({ children }: { children: React.ReactNode }) {
     const { data: { session: currentSession } } = await supabase.auth.getSession();
     // eslint-disable-next-line react-hooks/purity
     if (currentSession) saveSession(currentSession, Date.now());
-    const { error } = await supabase.auth.signInWithPassword({
-      email: accountEmail,
-      password: accountPassword,
-    });
+    const response = await fetch(
+      `${process.env.NEXT_PUBLIC_CEY_WEBSITE_URL ?? "http://localhost:3000"}/api/admin/login`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: accountEmail, password: accountPassword }),
+      }
+    );
+    const data = await response.json().catch(() => null);
+    if (!response.ok || !data?.session) {
+      setAccountError(data?.error || "Email ou mot de passe incorrect.");
+      setIsSigningInAccount(false);
+      return;
+    }
 
-    if (error) {
-      setAccountError("Email ou mot de passe incorrect.");
+    const { error: sessionError } = await supabase.auth.setSession(data.session);
+    if (sessionError) {
+      setAccountError("La session n'a pas pu être ouverte. Réessayez.");
       setIsSigningInAccount(false);
       return;
     }
@@ -345,7 +376,7 @@ function AppShell({ children }: { children: React.ReactNode }) {
     setAccountMode("switch");
     setAccountEmail(saved.email);
     setAccountPassword("");
-    setAccountError("Entrez le mot de passe pour ouvrir cette session.");
+    setAccountError("");
     setShowAddAccountModal(true);
   }
 
@@ -465,7 +496,7 @@ function AppShell({ children }: { children: React.ReactNode }) {
                   >
                     <img src="/icones/utilisateur.png" alt="" className="w-8 h-8 object-contain" />
                     <span className="topbar-user-name">{userName}</span>
-                    <span className="topbar-user-chevron transition-transform duration-200" style={{ transform: userMenuOpen ? 'rotate(180deg)' : 'rotate(0deg)' }}>▾</span>
+                    <span className={`topbar-user-chevron transition-transform duration-200 ${userMenuOpen ? "rotate-180" : "rotate-0"}`}>▾</span>
                   </button>
 
                   {/* ── User Dropdown ── */}
@@ -611,12 +642,26 @@ function AppShell({ children }: { children: React.ReactNode }) {
                   </button>
                   <button
                     type="submit"
-                    disabled={isSigningInAccount}
+                    disabled={isSigningInAccount || !accountEmail.trim() || !accountPassword}
                     className="flex-1 bg-[var(--accent-purple)] text-white rounded-xl py-2.5 text-sm font-semibold hover:bg-[var(--accent-hover)] transition-colors disabled:opacity-50"
                   >
                     {isSigningInAccount ? "Connexion..." : accountMode === "switch" ? "Changer de compte" : "Se connecter"}
                   </button>
                 </div>
+                {accountMode === "switch" && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowAddAccountModal(false);
+                      sessionStorage.setItem("cey-password-reset-email", accountEmail.trim().toLowerCase());
+                      sessionStorage.setItem("cey-password-reset-return", "switch");
+                      window.location.href = "/login?reset=1&return=switch";
+                    }}
+                    className="w-full text-center text-sm text-[var(--accent-purple-light)] hover:underline"
+                  >
+                    Mot de passe oublié ?
+                  </button>
+                )}
               </form>
             </div>
           </div>

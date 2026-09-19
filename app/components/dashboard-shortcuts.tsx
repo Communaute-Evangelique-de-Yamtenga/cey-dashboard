@@ -20,8 +20,7 @@ export function DashboardShortcuts({ items }: { items: Shortcut[] }) {
         <a
           key={item.href + item.label}
           href={item.href}
-          className={`group relative overflow-hidden rounded-lg border border-[var(--bg-card-border)] ${item.border} transition-all duration-300 hover:-translate-y-0.5 ${item.glow}`}
-          style={{ background: "var(--bg-card)", backdropFilter: "blur(16px)" }}
+          className={`group relative overflow-hidden rounded-lg border border-[var(--bg-card-border)] ${item.border} bg-[var(--bg-card)] backdrop-blur-[16px] transition-all duration-300 hover:-translate-y-0.5 ${item.glow}`}
         >
           <div className="absolute inset-x-0 top-0 h-px bg-[var(--border-subtle)] opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
           <div className="relative z-10 p-5 flex items-start gap-4">

@@ -102,7 +102,7 @@ export default function LocalisationPage() {
           {isAllowedMapUrl(form.iframe_url) && (
             <div className="col-span-2">
               <p className="text-xs text-[var(--text-secondary)] mb-1">Aperçu</p>
-              <iframe src={form.iframe_url} title="Aperçu Google Maps" sandbox="allow-scripts allow-same-origin" referrerPolicy="no-referrer" className="w-full h-40 rounded-lg border border-[var(--border-subtle)]" style={{ border: 0 }} loading="lazy" />
+              <iframe src={form.iframe_url} title="Aperçu Google Maps" sandbox="allow-scripts allow-same-origin" referrerPolicy="no-referrer" className="w-full h-40 rounded-lg border-0" loading="lazy" />
             </div>
           )}
           <div className="flex gap-2 col-span-2">
@@ -125,7 +125,7 @@ export default function LocalisationPage() {
               {canDeleteContent && <button onClick={() => handleDelete(principal.id)} className="text-xs text-[#f87171] hover:text-[#fca5a5] transition-colors">Supprimer</button>}
             </div>
           </div>
-          <iframe src={principal.iframe_url} title={principal.label} sandbox="allow-scripts allow-same-origin" referrerPolicy="no-referrer" className="w-full h-52 rounded-lg border border-[var(--border-subtle)]" style={{ border: 0 }} loading="lazy" />
+          <iframe src={principal.iframe_url} title={principal.label} sandbox="allow-scripts allow-same-origin" referrerPolicy="no-referrer" className="w-full h-52 rounded-lg border-0" loading="lazy" />
         </div>
       )}
 
@@ -146,7 +146,7 @@ export default function LocalisationPage() {
                     {canDeleteContent && <button onClick={() => handleDelete(a.id)} className="text-xs text-[#f87171] hover:text-[#fca5a5] transition-colors">Supprimer</button>}
                   </div>
                 </div>
-                <iframe src={a.iframe_url} title={a.label} sandbox="allow-scripts allow-same-origin" referrerPolicy="no-referrer" className="w-full h-32 rounded-lg border border-[var(--border-subtle)]" style={{ border: 0 }} loading="lazy" />
+                <iframe src={a.iframe_url} title={a.label} sandbox="allow-scripts allow-same-origin" referrerPolicy="no-referrer" className="w-full h-32 rounded-lg border-0" loading="lazy" />
               </div>
             ))}
           </div>

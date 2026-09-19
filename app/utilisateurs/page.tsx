@@ -13,7 +13,7 @@ import {
 
 const API = process.env.NEXT_PUBLIC_CEY_WEBSITE_URL ?? "http://localhost:3000";
 
-interface AdminUser { id: string; email: string; username?: string; role: string; status?: "actif" | "en_attente"; created_at: string; }
+interface AdminUser { id: string; email: string; username?: string; role: string; status?: "actif" | "en_attente"; invitationExpired?: boolean; created_at: string; }
 interface PendingRoleChange { id: string; username: string; role: AdminRole; }
 
 export default function UtilisateursPage() {
@@ -34,6 +34,7 @@ export default function UtilisateursPage() {
   const [deleteError, setDeleteError] = useState("");
   const [deletePasswordLoading, setDeletePasswordLoading] = useState(false);
   const [deleteLoading, setDeleteLoading] = useState(false);
+  const [expiredInvitationToRemove, setExpiredInvitationToRemove] = useState<string | null>(null);
   const [actionNotice, setActionNotice] = useState("");
   const [actionError, setActionError] = useState("");
   const availableRoles = creatableRoles(access.role);
@@ -81,6 +82,8 @@ export default function UtilisateursPage() {
       setError(data.error);
     } else {
       setEmail("");
+      setActionNotice("");
+      setActionError("");
       setInvitationNotice({
         email: email.trim().toLowerCase(),
         message: data.message || "Invitation envoyée. Le compte doit confirmer son email.",
@@ -98,6 +101,45 @@ export default function UtilisateursPage() {
     setDeletePassword("");
     setDeleteError("");
     setPendingDelete(user);
+  }
+
+  async function handleResendInvitation(user: AdminUser) {
+    setError("");
+    const res = await adminFetch(`${API}/api/admin/utilisateurs`, {
+      method: "DELETE",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id: user.id, expiredInvitation: true }),
+    });
+    const data = await res.json();
+    if (!res.ok || data.error) {
+      setError(data.error || "La suppression de l'invitation expirée a échoué.");
+      return;
+    }
+    setEmail(user.email);
+    setRole(normalizeRole(user.role));
+    setInvitationNotice(null);
+    setActionNotice("L'ancienne invitation a été retirée. Vous pouvez maintenant en créer une nouvelle.");
+    setUsers((current) => current.filter((item) => item.id !== user.id));
+  }
+
+  async function handleRemoveExpiredInvitation(user: AdminUser) {
+    setError("");
+    if (expiredInvitationToRemove !== user.id) {
+      setExpiredInvitationToRemove(user.id);
+      return;
+    }
+    const res = await adminFetch(`${API}/api/admin/utilisateurs`, {
+      method: "DELETE",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id: user.id, expiredInvitation: true }),
+    });
+    const data = await res.json();
+    if (!res.ok || data.error) {
+      setError(data.error || "La suppression de l'invitation expirée a échoué.");
+      return;
+    }
+    setUsers((current) => current.filter((item) => item.id !== user.id));
+    setExpiredInvitationToRemove(null);
   }
 
   async function confirmDeletePassword(event: React.FormEvent) {
@@ -231,9 +273,25 @@ export default function UtilisateursPage() {
               <div>
                 <p className="text-sm font-medium text-[var(--text-primary)]">{u.email}</p>
                 <span className="inline-block mt-1 text-xs bg-[var(--accent-purple-glow)] text-[var(--accent-purple-light)] border border-[var(--border-subtle)] px-2 py-0.5 rounded-full">{ROLE_LABELS[resolved]}</span>
-                <span className={`inline-block mt-1 ml-2 text-xs px-2 py-0.5 rounded-full border ${u.status === "actif" ? "text-[#4ade80] border-[#4ade80]/30 bg-[#4ade80]/10" : "text-[#fbbf24] border-[#fbbf24]/30 bg-[#fbbf24]/10"}`}>
-                  {u.status === "actif" ? "Actif" : "En attente"}
-                </span>
+                {u.status === "actif" ? (
+                  <span className="inline-block mt-1 ml-2 text-xs px-2 py-0.5 rounded-full border text-[#4ade80] border-[#4ade80]/30 bg-[#4ade80]/10">Actif</span>
+                ) : u.invitationExpired ? (
+                  <span className="inline-flex items-center gap-2 mt-1 ml-2">
+                    <button type="button" onClick={() => void handleResendInvitation(u)} className="text-xs px-2 py-0.5 rounded-full border text-[#4ade80] border-[#4ade80]/30 bg-[#4ade80]/10 hover:bg-[#4ade80]/20">Renvoyer le lien</button>
+                    <button type="button" onClick={() => void handleRemoveExpiredInvitation(u)} className="text-xs px-2 py-0.5 rounded-full border text-[#f87171] border-[#f87171]/30 bg-[#f87171]/10 hover:bg-[#f87171]/20">
+                      Supprimer
+                    </button>
+                    {expiredInvitationToRemove === u.id && (
+                      <span className="inline-flex items-center gap-2 text-xs text-[#f87171]">
+                        Confirmer la suppression ?
+                        <button type="button" onClick={() => void handleRemoveExpiredInvitation(u)} className="font-semibold underline">Oui</button>
+                        <button type="button" onClick={() => setExpiredInvitationToRemove(null)} className="underline">Annuler</button>
+                      </span>
+                    )}
+                  </span>
+                ) : (
+                  <span className="inline-block mt-1 ml-2 text-xs px-2 py-0.5 rounded-full border text-[#fbbf24] border-[#fbbf24]/30 bg-[#fbbf24]/10">En attente</span>
+                )}
                 <p className="text-[11px] text-[var(--text-muted)] mt-1 max-w-md">{ROLE_DESCRIPTIONS[resolved]}</p>
                 {invitationNotice?.email === u.email.toLowerCase() && (
                   <p className="text-sm text-[#4ade80] mt-2">{invitationNotice.message}</p>

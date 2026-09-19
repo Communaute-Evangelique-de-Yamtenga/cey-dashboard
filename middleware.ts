@@ -27,7 +27,9 @@ export async function middleware(request: NextRequest) {
     return NextResponse.redirect(new URL("/login", request.url));
   }
 
-  if (user && request.nextUrl.pathname === "/login" && !isActivationPage) {
+  const isPasswordReset = request.nextUrl.searchParams.get("reset") === "1";
+
+  if (user && request.nextUrl.pathname === "/login" && !isActivationPage && !isPasswordReset) {
     return NextResponse.redirect(new URL("/", request.url));
   }
 

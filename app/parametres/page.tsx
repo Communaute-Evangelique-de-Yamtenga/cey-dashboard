@@ -6,12 +6,12 @@ import { useRouter } from "next/navigation";
 type AccentColor = "purple" | "blue" | "green" | "orange" | "pink";
 type Lang = "fr" | "en";
 
-const ACCENT_OPTIONS: { value: AccentColor; label: string; color: string }[] = [
-  { value: "purple", label: "Violet", color: "#7c3aed" },
-  { value: "blue", label: "Bleu", color: "#3b82f6" },
-  { value: "green", label: "Vert", color: "#22c55e" },
-  { value: "orange", label: "Orange", color: "#f97316" },
-  { value: "pink", label: "Rose", color: "#ec4899" },
+const ACCENT_OPTIONS: { value: AccentColor; label: string; colorClass: string }[] = [
+  { value: "purple", label: "Violet", colorClass: "bg-[#7c3aed]" },
+  { value: "blue", label: "Bleu", colorClass: "bg-[#3b82f6]" },
+  { value: "green", label: "Vert", colorClass: "bg-[#22c55e]" },
+  { value: "orange", label: "Orange", colorClass: "bg-[#f97316]" },
+  { value: "pink", label: "Rose", colorClass: "bg-[#ec4899]" },
 ];
 
 const LANG_OPTIONS: { value: Lang; label: string }[] = [
@@ -271,11 +271,9 @@ export default function ParametresPage() {
                   title={opt.label}
                 >
                   <span
-                    className="w-6 h-6 rounded-full inline-block border-2"
-                    style={{
-                      backgroundColor: opt.color,
-                      borderColor: accentColor === opt.value ? "#fff" : "transparent",
-                    }}
+                    className={`w-6 h-6 rounded-full inline-block border-2 ${opt.colorClass} ${
+                      accentColor === opt.value ? "border-white" : "border-transparent"
+                    }`}
                   />
                 </button>
               ))}
