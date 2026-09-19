@@ -1,8 +1,34 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
+function buildCsp(nonce: string): string {
+  const supabaseOrigin = new URL(process.env.NEXT_PUBLIC_SUPABASE_URL!).origin;
+  const apiOrigin = new URL(process.env.NEXT_PUBLIC_CEY_WEBSITE_URL ?? "http://localhost:3000").origin;
+  const scriptSrc = process.env.NODE_ENV !== "production"
+    ? `'nonce-${nonce}' 'unsafe-eval'`
+    : `'nonce-${nonce}'`;
+  return [
+    "default-src 'self'",
+    `script-src 'self' ${scriptSrc}`,
+    "style-src 'self' 'unsafe-inline'",
+    `img-src 'self' data: blob: https://res.cloudinary.com https://urqdhcgrvrdjilcpbniy.supabase.co`,
+    `connect-src 'self' ${supabaseOrigin} ${apiOrigin} https://*.supabase.co`,
+    "font-src 'self' data:",
+    "frame-src https://www.google.com https://maps.google.com",
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+    "frame-ancestors 'none'",
+  ].join("; ");
+}
+
 export async function middleware(request: NextRequest) {
+  const nonce = Buffer.from(crypto.randomUUID()).toString("base64");
+  const csp = buildCsp(nonce);
+
   const response = NextResponse.next({ request });
+  response.headers.set("Content-Security-Policy", csp);
+  response.headers.set("x-nonce", nonce);
 
   const supabase = createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,

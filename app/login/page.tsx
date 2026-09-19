@@ -8,12 +8,18 @@ export default function LoginPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const isResetRequest = searchParams.get("reset") === "1";
-  const activatedEmail = searchParams.get("activated") ?? "";
-  const isActivatedLogin = Boolean(activatedEmail);
-  const [email, setEmail] = useState(activatedEmail);
+  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    const activatedEmail = sessionStorage.getItem("cey-activated-email");
+    if (activatedEmail) {
+      setEmail(activatedEmail);
+      sessionStorage.removeItem("cey-activated-email");
+    }
+  }, []);
   const [mode, setMode] = useState<"login" | "request" | "verify" | "reset">(
     isResetRequest ? "verify" : "login"
   );
@@ -275,7 +281,6 @@ export default function LoginPage() {
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              readOnly={isActivatedLogin}
               required
               className="w-full bg-[var(--bg-input)] border border-[var(--border-subtle)] text-[var(--text-primary)] rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-[var(--accent-purple)] focus:ring-1 focus:ring-[var(--accent-purple)] transition-all"
             />

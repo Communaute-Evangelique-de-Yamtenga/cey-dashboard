@@ -25,7 +25,6 @@ export default function ActivationPage() {
       const params = new URLSearchParams(window.location.search);
       const tokenHash = params.get("token_hash");
       const type = params.get("type");
-      const invitedEmail = params.get("invited_email");
       const code = params.get("code");
       const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ""));
       const accessToken = hashParams.get("access_token");
@@ -38,7 +37,6 @@ export default function ActivationPage() {
         await supabase.auth.signOut({ scope: "local" });
         setPendingTokenHash(tokenHash);
         setPendingTokenType(type as EmailOtpType);
-        if (invitedEmail) setEmail(invitedEmail);
         window.history.replaceState({}, document.title, window.location.pathname);
         setLoading(false);
         return;
@@ -137,8 +135,9 @@ export default function ActivationPage() {
       return;
     }
     sessionStorage.setItem("cey-activated-account-context", activationData.activatedAccountContext);
+    sessionStorage.setItem("cey-activated-email", activatedEmail);
     await supabase.auth.signOut({ scope: "local" });
-    router.replace(`/login?activated=${encodeURIComponent(activatedEmail)}`);
+    router.replace("/login");
   }
 
   return (
