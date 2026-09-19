@@ -111,6 +111,15 @@ function AppShell({ children, nonce }: { children: React.ReactNode; nonce: strin
     return () => clearInterval(interval);
   }, [pathname]);
 
+  useEffect(() => {
+    function handleMessageRead(e: Event) {
+      const { lu } = (e as CustomEvent<{ lu: boolean }>).detail;
+      setUnreadCount((prev) => lu ? Math.max(0, prev - 1) : prev + 1);
+    }
+    window.addEventListener("message-read", handleMessageRead);
+    return () => window.removeEventListener("message-read", handleMessageRead);
+  }, []);
+
   function applyAccentColor(colorName: string) {
     const colors: Record<string, { main: string; light: string; glow: string }> = {
       purple: { main: "#7c3aed", light: "#a78bfa", glow: "rgba(124, 58, 237, 0.25)" },

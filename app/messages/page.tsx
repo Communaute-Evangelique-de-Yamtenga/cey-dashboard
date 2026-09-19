@@ -39,6 +39,7 @@ export default function MessagesPage() {
     });
     await load();
     if (selected?.id === id) setSelected((s) => (s ? { ...s, lu } : null));
+    window.dispatchEvent(new CustomEvent("message-read", { detail: { lu } }));
   }
 
   async function handleDelete(id: string) {
