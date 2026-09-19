@@ -1,69 +1,234 @@
-import Image from "next/image";
+import { createClient } from "@/lib/supabase/server";
+import { DashboardShortcuts } from "./components/dashboard-shortcuts";
 
-export default function Home() {
+/* ── Sparkline SVG components ── */
+function SparklinePurple() {
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+    <svg className="stat-card-sparkline" viewBox="0 0 100 40" fill="none" preserveAspectRatio="none">
+      <defs>
+        <linearGradient id="sparkPurple" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="currentColor" stopOpacity="0.18" />
+          <stop offset="100%" stopColor="currentColor" stopOpacity="0" />
+        </linearGradient>
+      </defs>
+      <path
+        d="M0 32 Q10 28, 15 25 T30 22 T45 18 T55 20 T65 15 T75 12 T85 14 T100 8"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        fill="none"
+      />
+      <path
+        d="M0 32 Q10 28, 15 25 T30 22 T45 18 T55 20 T65 15 T75 12 T85 14 T100 8 L100 40 L0 40 Z"
+        fill="url(#sparkPurple)"
+      />
+    </svg>
+  );
+}
+
+function SparklineOrange() {
+  return (
+    <svg className="stat-card-sparkline" viewBox="0 0 100 40" fill="none" preserveAspectRatio="none">
+      <defs>
+        <linearGradient id="sparkOrange" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="currentColor" stopOpacity="0.18" />
+          <stop offset="100%" stopColor="currentColor" stopOpacity="0" />
+        </linearGradient>
+      </defs>
+      <path
+        d="M0 30 Q12 32, 20 26 T35 20 T50 24 T60 16 T72 18 T85 10 T100 12"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        fill="none"
+      />
+      <path
+        d="M0 30 Q12 32, 20 26 T35 20 T50 24 T60 16 T72 18 T85 10 T100 12 L100 40 L0 40 Z"
+        fill="url(#sparkOrange)"
+      />
+    </svg>
+  );
+}
+
+function SparklineMixed() {
+  return (
+    <svg className="stat-card-sparkline" viewBox="0 0 100 40" fill="none" preserveAspectRatio="none">
+      <defs>
+        <linearGradient id="sparkMixed" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="currentColor" stopOpacity="0.18" />
+          <stop offset="100%" stopColor="currentColor" stopOpacity="0" />
+        </linearGradient>
+      </defs>
+      <path
+        d="M0 28 Q8 26, 18 30 T32 22 T48 20 T58 24 T70 16 T82 18 T100 10"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        fill="none"
+      />
+      <path
+        d="M0 28 Q8 26, 18 30 T32 22 T48 20 T58 24 T70 16 T82 18 T100 10 L100 40 L0 40 Z"
+        fill="url(#sparkMixed)"
+      />
+    </svg>
+  );
+}
+
+/* ── Dashboard Page ── */
+export default async function DashboardPage() {
+  const supabase = await createClient();
+  const [{ count: annonces }, { count: evenements }, { count: unreadMessages }] = await Promise.all([
+    supabase.from("annonces").select("*", { count: "exact", head: true }),
+    supabase.from("evenements").select("*", { count: "exact", head: true }),
+    supabase.from("messages_contact").select("*", { count: "exact", head: true }).eq("lu", false),
+  ]);
+
+  const stats = [
+    {
+      label: "Annonces actives",
+      value: annonces ?? 0,
+      icon: "/icones/annonces.png",
+      iconColor: "purple" as const,
+      href: "/annonces",
+      sparkline: <SparklinePurple />,
+      animDelay: "animate-fade-in",
+    },
+    {
+      label: "Événements à venir",
+      value: evenements ?? 0,
+      icon: "/icones/évènement.png",
+      iconColor: "orange" as const,
+      href: "/evenements",
+      sparkline: <SparklineOrange />,
+      animDelay: "animate-fade-in-delay-1",
+    },
+    {
+      label: "Messages non lus",
+      value: unreadMessages ?? 0,
+      icon: "/icones/message.png",
+      iconColor: "blue" as const,
+      href: "/messages",
+      sparkline: <SparklineMixed />,
+      animDelay: "animate-fade-in-delay-2",
+    },
+  ];
+
+  const quickAccess = [
+    {
+      href: "/hero-image",
+      label: "Image à la une",
+      description: "Gérer la bannière principale du site",
+      icon: "/icones/image_a_la_une.png",
+      gradient: "from-white/5 to-transparent",
+      border: "hover:border-[var(--border-medium)]",
+      glow: "hover:shadow-[0_8px_24px_rgba(0,0,0,0.35)]",
+    },
+    {
+      href: "/annonces",
+      label: "Nouvelle annonce",
+      description: "Publier une annonce pour la communauté",
+      icon: "/icones/annonces.png",
+      gradient: "from-white/5 to-transparent",
+      border: "hover:border-[var(--border-medium)]",
+      glow: "hover:shadow-[0_8px_24px_rgba(0,0,0,0.35)]",
+    },
+    {
+      href: "/evenements",
+      label: "Nouvel événement",
+      description: "Créer un événement à venir",
+      icon: "/icones/évènement.png",
+      gradient: "from-white/5 to-transparent",
+      border: "hover:border-[var(--border-medium)]",
+      glow: "hover:shadow-[0_8px_24px_rgba(0,0,0,0.35)]",
+    },
+    {
+      href: "/pasteurs",
+      label: "Ajouter un pasteur",
+      description: "Enregistrer un nouveau membre du clergé",
+      icon: "/icones/pasteurs.png",
+      gradient: "from-white/5 to-transparent",
+      border: "hover:border-[var(--border-medium)]",
+      glow: "hover:shadow-[0_8px_24px_rgba(0,0,0,0.35)]",
+    },
+    {
+      href: "/construction",
+      label: "Mise à jour chantier",
+      description: "Suivre l&apos;avancement des travaux",
+      icon: "/icones/construction.png",
+      gradient: "from-white/5 to-transparent",
+      border: "hover:border-[var(--border-medium)]",
+      glow: "hover:shadow-[0_8px_24px_rgba(0,0,0,0.35)]",
+    },
+    {
+      href: "/utilisateurs",
+      label: "Gérer les admins",
+      description: "Administrer les comptes et les rôles",
+      icon: "/icones/utilisateurs.png",
+      gradient: "from-white/5 to-transparent",
+      border: "hover:border-[var(--border-medium)]",
+      glow: "hover:shadow-[0_8px_24px_rgba(0,0,0,0.35)]",
+    },
+  ];
+
+  return (
+    <div>
+      {/* ── Welcome Banner ── */}
+      <div className="welcome-banner relative overflow-hidden mb-8 animate-fade-in">
+        <div className="welcome-banner-orb absolute -top-20 -right-20 w-60 h-60 rounded-full" />
+        <div className="welcome-banner-orb absolute -bottom-16 -left-16 w-48 h-48 rounded-full" />
+
+        <div className="relative z-10 px-8 py-7 flex items-center justify-between">
+          <div>
+            <h1 className="text-2xl font-bold text-[var(--text-primary)] tracking-tight">
+              Bienvenue sur CEY Admin
+            </h1>
+            <p className="text-sm text-[var(--text-secondary)] mt-1.5 max-w-md">
+              Gérez votre contenu, suivez vos statistiques et administrez votre communauté depuis votre espace centralisé.
+            </p>
+          </div>
+          <div className="hidden md:flex items-center gap-3">
+            <div className="text-right">
+              <p className="text-xs text-[var(--text-muted)] uppercase tracking-wider font-medium">Aujourd&apos;hui</p>
+              <p className="text-sm text-[var(--text-secondary)] font-medium mt-0.5">
+                {new Date().toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}
+              </p>
+            </div>
+            <div className="w-px h-10 bg-[var(--border-subtle)]" />
+            <img src="/icones/CEY.jpg" alt="CEY" className="w-12 h-12 rounded-xl object-cover border border-[var(--border-subtle)]" />
+          </div>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
+      </div>
+
+      {/* ── Stat Cards ── */}
+      <div className="stat-cards">
+        {stats.map((s) => (
+          <a key={s.label} href={s.href} className={`stat-card ${s.animDelay}`}>
+            <div className={`stat-card-icon ${s.iconColor}`}>
+              <img src={s.icon} alt="" className="w-5 h-5 object-contain" />
+            </div>
+            <div className="stat-card-top">
+              <div className="stat-card-info">
+                <div className="stat-card-value">{s.value}</div>
+                <div className="stat-card-label">{s.label}</div>
+              </div>
+              {s.sparkline}
+            </div>
           </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+        ))}
+      </div>
+
+      {/* ── Quick Access — Premium Grid ── */}
+      <div className="animate-fade-in-delay-3">
+        <div className="flex items-center justify-between mb-5">
+          <div>
+            <h2 className="text-lg font-semibold text-[var(--text-primary)] tracking-tight">Accès rapides</h2>
+            <p className="text-xs text-[var(--text-muted)] mt-0.5">Raccourcis vers les actions les plus fréquentes</p>
+          </div>
+          <div className="h-px flex-1 mx-6 bg-gradient-to-r from-transparent via-[var(--border-subtle)] to-transparent" />
         </div>
-      </main>
+
+        <DashboardShortcuts items={quickAccess} />
+      </div>
     </div>
   );
 }
