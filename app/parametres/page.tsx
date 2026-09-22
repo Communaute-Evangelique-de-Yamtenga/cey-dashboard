@@ -36,6 +36,7 @@ export default function ParametresPage() {
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [passwordError, setPasswordError] = useState<string | null>(null);
 
   // Appearance
   const [theme, setTheme] = useState<"dark" | "light">("dark");
@@ -84,16 +85,17 @@ export default function ParametresPage() {
 
   /* ── Change password ── */
   async function changePassword() {
+    setPasswordError(null);
     if (!currentPassword) {
-      alert("Veuillez saisir votre mot de passe actuel.");
+      setPasswordError("Veuillez saisir votre mot de passe actuel.");
       return;
     }
     if (newPassword !== confirmPassword) {
-      alert("Les mots de passe ne correspondent pas.");
+      setPasswordError("Les mots de passe ne correspondent pas.");
       return;
     }
     if (newPassword.length < 6) {
-      alert("Le mot de passe doit contenir au moins 6 caractères.");
+      setPasswordError("Le mot de passe doit contenir au moins 6 caractères.");
       return;
     }
     setSaving("password");
@@ -104,7 +106,7 @@ export default function ParametresPage() {
       password: currentPassword,
     });
     if (signInError) {
-      alert("Le mot de passe actuel est incorrect.");
+      setPasswordError("Le mot de passe actuel est incorrect.");
       setSaving(null);
       return;
     }
@@ -113,9 +115,10 @@ export default function ParametresPage() {
     const { error } = await supabase.auth.updateUser({
       password: newPassword,
     });
-    if (error) alert("Erreur : " + error.message);
+    if (error) setPasswordError("Erreur : " + error.message);
     else {
       showSuccess("password");
+      setPasswordError(null);
       setCurrentPassword("");
       setNewPassword("");
       setConfirmPassword("");
@@ -233,6 +236,11 @@ export default function ParametresPage() {
               placeholder="Retapez le nouveau mot de passe"
             />
           </div>
+          {passwordError && (
+            <p className="text-sm text-[#f87171]" role="alert">
+              {passwordError}
+            </p>
+          )}
           <div className="settings-actions">
             <button onClick={changePassword} disabled={saving === "password"} className="settings-btn-primary">
               {saving === "password" ? "Modification..." : "Changer le mot de passe"}
