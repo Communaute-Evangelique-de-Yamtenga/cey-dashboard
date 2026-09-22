@@ -269,7 +269,11 @@ export default function LoginPage() {
       <div className="content-card w-full max-w-sm relative z-10 shadow-2xl">
         <div className="text-center mb-8">
           <div className="w-14 h-14 bg-[#262626] border border-[var(--border-subtle)] rounded-xl mx-auto mb-4 flex items-center justify-center">
-            <span className="text-2xl text-white">✦</span>
+            <img
+              src="/icones/CEY.jpg"
+              alt="Logo de la Communauté Évangélique de Yamtenga"
+              className="h-11 w-11 rounded-full object-cover"
+            />
           </div>
           <h1 className="text-2xl font-bold text-[var(--text-primary)] tracking-tight">CEY Admin</h1>
           <p className="text-sm text-[var(--text-secondary)] mt-2">Connectez-vous pour continuer</p>
