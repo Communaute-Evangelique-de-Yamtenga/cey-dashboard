@@ -1,90 +1,71 @@
 "use client";
-import { useEffect, useState } from "react";
-import { adminFetch } from "@/lib/api";
+import { useState } from "react";
+import { Button } from "@/components/ui/Button";
+import { ConfirmDialog } from "@/components/ui/Dialog";
+import { Input } from "@/components/ui/Field";
+import { FormPanel } from "@/components/ui/FormPanel";
+import { EmptyState, ListCard, PageHeader } from "@/components/ui/Page";
+import { RowActions } from "@/components/ui/RowActions";
 import { useAccess } from "@/lib/access";
-import { scrollToEditForm } from "@/lib/scroll-to-form";
-
-const API = process.env.NEXT_PUBLIC_CEY_WEBSITE_URL ?? "http://localhost:3000";
+import { useCollection } from "@/lib/use-collection";
 
 interface ProgramItem { id: string; day: string; title: string; hours: string; ordre: number; }
-const empty = { day: "", title: "", hours: "", ordre: 1 };
+
+const EMPTY = { day: "", title: "", hours: "", ordre: 1 };
+const DAYS = ["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi", "Dimanche", "1er dimanche du mois", "Dernier vendredi du mois"];
 
 export default function ProgrammePage() {
-  const { canWrite, canDeleteContent } = useAccess();
-  const [items, setItems] = useState<ProgramItem[]>([]);
-  const [form, setForm] = useState(empty);
-  const [editing, setEditing] = useState<string | null>(null);
-  const [loading, setLoading] = useState(false);
+  const { canWrite } = useAccess();
+  const { items, loadError, busy, reload, save, remove } = useCollection<ProgramItem>("programme");
+  const [form, setForm] = useState(EMPTY);
+  const [editing, setEditing] = useState<string | "new" | null>(null);
+  const [error, setError] = useState("");
+  const [deleting, setDeleting] = useState<ProgramItem | null>(null);
 
-  async function load() {
-    const res = await adminFetch(`${API}/api/admin/programme`);
-    setItems(await res.json());
+  function openForm(item?: ProgramItem) {
+    setEditing(item?.id ?? "new");
+    setForm(item
+      ? { day: item.day, title: item.title, hours: item.hours, ordre: Math.max(1, item.ordre) }
+      : { ...EMPTY, ordre: Math.max(0, ...(items ?? []).map((i) => i.ordre)) + 1 });
+    setError("");
   }
 
-  useEffect(() => {
-    void (async () => { await load(); })();
-  }, []);
-
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    setLoading(true);
-    if (editing) {
-      await adminFetch(`${API}/api/admin/programme`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: editing, ...form }) });
-      setEditing(null);
-    } else {
-      await adminFetch(`${API}/api/admin/programme`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(form) });
-    }
-    setForm(empty);
-    await load();
-    setLoading(false);
-  }
-
-  async function handleDelete(id: string) {
-    await adminFetch(`${API}/api/admin/programme`, { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id }) });
-    await load();
-  }
-
-  function startEdit(item: ProgramItem) {
-    setEditing(item.id);
-    setForm({ day: item.day, title: item.title, hours: item.hours, ordre: item.ordre });
-    scrollToEditForm("programme-edit-form");
+  async function submit() {
+    const failure = editing === "new"
+      ? await save("POST", form, "Créneau ajouté")
+      : await save("PUT", { id: editing, ...form }, "Créneau mis à jour");
+    if (failure) setError(failure);
+    else setEditing(null);
   }
 
   return (
     <div className="animate-fade-in">
-      <h1 className="page-title mb-6">Programme hebdomadaire</h1>
-      {canWrite && <div id="programme-edit-form" className="content-card mb-6 scroll-mt-6">
-        <h2 className="font-semibold text-[var(--text-primary)] mb-3">{editing ? "Modifier" : "Ajouter un créneau"}</h2>
-        <form onSubmit={handleSubmit} className="grid grid-cols-2 gap-3">
-          <input value={form.day} onChange={(e) => setForm({ ...form, day: e.target.value })} placeholder="Jour (ex: MARDI)" required className="bg-[var(--bg-input)] border border-[var(--border-subtle)] text-[var(--text-primary)] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[var(--accent-purple)] transition-colors" />
-          <input value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="Titre (ex: Étude Biblique)" required className="bg-[var(--bg-input)] border border-[var(--border-subtle)] text-[var(--text-primary)] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[var(--accent-purple)] transition-colors" />
-          <input value={form.hours} onChange={(e) => setForm({ ...form, hours: e.target.value })} placeholder="Horaires (ex: 19h00 – 20h30)" required className="bg-[var(--bg-input)] border border-[var(--border-subtle)] text-[var(--text-primary)] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[var(--accent-purple)] transition-colors" />
-          <div>
-            <input type="number" value={form.ordre} min={1} onChange={(e) => setForm({ ...form, ordre: Math.max(1, Number(e.target.value)) })} placeholder="Ordre d&apos;affichage" className="w-full bg-[var(--bg-input)] border border-[var(--border-subtle)] text-[var(--text-primary)] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[var(--accent-purple)] transition-colors" />
-            <p className="text-xs text-[var(--text-secondary)] mt-1">Définit la position d&apos;affichage sur le site (1 = en premier)</p>
-          </div>
-          <div className="flex gap-2 col-span-2">
-            <button type="submit" disabled={loading} className="bg-[var(--accent-purple)] text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-[var(--accent-hover)] transition-colors disabled:opacity-50">{editing ? "Mettre à jour" : "Ajouter"}</button>
-            {editing && <button type="button" onClick={() => { setEditing(null); setForm(empty); }} className="px-4 py-2 rounded-lg text-sm border border-[var(--border-subtle)] text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] transition-colors">Annuler</button>}
-          </div>
-        </form>
-      </div>}
-      <div className="content-card !p-0 divide-y divide-[var(--border-subtle)] overflow-hidden">
-        {items.length === 0 && <p className="text-sm text-[var(--text-muted)] p-5">Aucun créneau.</p>}
-        {items.map((item) => (
-          <div key={item.id} className="flex items-center justify-between p-4 hover:bg-[var(--bg-surface-hover)] transition-colors">
-            <div>
-              <span className="text-[11px] font-extrabold uppercase tracking-wide text-[var(--accent-orange)]">{item.day}</span>
-              <p className="text-sm font-medium text-[var(--text-primary)] mt-0.5">{item.title}</p>
-              <p className="text-xs text-[var(--text-secondary)]">{item.hours}</p>
+      <PageHeader title="Programme" description="Les rendez-vous de chaque semaine. Pendant l'un d'eux, le site affiche « En cours » automatiquement." action={canWrite ? <Button icon="add" onClick={() => openForm()}>Nouveau créneau</Button> : null} />
+
+      <ListCard items={items} error={loadError} onRetry={() => void reload()} empty={<EmptyState icon="clock" title="Aucun créneau">Ajoutez les cultes et les rencontres de la semaine.</EmptyState>}>
+        {(list) => list.map((item) => (
+          <li key={item.id} className="flex flex-col gap-2 px-6 py-5 sm:px-7 lg:flex-row lg:items-center lg:gap-8">
+            <p className="flex-none font-display text-xl font-bold text-[var(--brand)] lg:w-44">{item.day}</p>
+            <div className="min-w-0 flex-1">
+              <p className="break-words text-base font-semibold">{item.title}</p>
+              <p className="mt-0.5 text-[15px] text-[var(--text-secondary)]">{item.hours}</p>
             </div>
-            <div className="flex gap-2">
-              {canWrite && <button onClick={() => startEdit(item)} className="text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors">Modifier</button>}
-              {canDeleteContent && <button onClick={() => handleDelete(item.id)} className="text-xs text-[#f87171] hover:text-[#fca5a5] transition-colors">Supprimer</button>}
-            </div>
-          </div>
+            <RowActions subject={`${item.day}, ${item.title}`} onEdit={() => openForm(item)} onDelete={() => setDeleting(item)} />
+          </li>
         ))}
-      </div>
+      </ListCard>
+
+      <FormPanel open={editing !== null} title={editing === "new" ? "Nouveau créneau" : "Modifier le créneau"} submitLabel={editing === "new" ? "Ajouter" : "Enregistrer"} busy={busy} error={error} onSubmit={() => void submit()} onClose={() => setEditing(null)}>
+        <Input label="Jour" list="jours" hint="Écrivez le jour en toutes lettres : le site s'en sert pour savoir quand afficher « En cours »." value={form.day} onChange={(e) => setForm({ ...form, day: e.target.value })} required maxLength={100} />
+        <datalist id="jours">{DAYS.map((day) => <option key={day} value={day} />)}</datalist>
+        <Input label="Titre" placeholder="Ex : Étude biblique" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} required maxLength={300} />
+        <Input label="Horaires" placeholder="Ex : 19h00 – 20h30" hint="Avec l'heure de fin, le site sait quand le rendez-vous se termine." value={form.hours} onChange={(e) => setForm({ ...form, hours: e.target.value })} required maxLength={200} />
+        <Input label="Position dans la liste" type="number" min={1} max={1000} hint="1 = en premier sur le site" value={form.ordre} onChange={(e) => setForm({ ...form, ordre: Math.max(1, Math.trunc(Number(e.target.value)) || 1) })} />
+      </FormPanel>
+
+      <ConfirmDialog open={deleting !== null} title="Supprimer ce créneau ?" busy={busy} onClose={() => setDeleting(null)} onConfirm={async () => { if (deleting) await remove({ id: deleting.id }, "Créneau supprimé"); setDeleting(null); }}>
+        <p>« {deleting?.title} » ({deleting?.day}, {deleting?.hours}) disparaîtra du programme affiché sur le site.</p>
+      </ConfirmDialog>
     </div>
   );
 }
