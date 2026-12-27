@@ -1,4 +1,5 @@
-const MAX_IMAGE_SIZE = 10 * 1024 * 1024;
+// Même limite que l'API du site.
+const MAX_IMAGE_SIZE = 5 * 1024 * 1024;
 const ALLOWED_IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/webp", "image/gif"]);
 
 export function validateImageFile(file: File): string | null {
@@ -7,7 +8,7 @@ export function validateImageFile(file: File): string | null {
   }
 
   if (file.size > MAX_IMAGE_SIZE) {
-    return "L'image ne doit pas dépasser 10 Mo.";
+    return "L'image ne doit pas dépasser 5 Mo.";
   }
 
   return null;
