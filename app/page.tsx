@@ -1,234 +1,131 @@
+import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
+import { Icon } from "@/components/ui/Icon";
+import { DateTile } from "@/components/ui/Page";
+import { missingFields } from "@/lib/structures";
 import { DashboardShortcuts } from "./components/dashboard-shortcuts";
 
-/* ── Sparkline SVG components ── */
-function SparklinePurple() {
-  return (
-    <svg className="stat-card-sparkline" viewBox="0 0 100 40" fill="none" preserveAspectRatio="none">
-      <defs>
-        <linearGradient id="sparkPurple" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="currentColor" stopOpacity="0.18" />
-          <stop offset="100%" stopColor="currentColor" stopOpacity="0" />
-        </linearGradient>
-      </defs>
-      <path
-        d="M0 32 Q10 28, 15 25 T30 22 T45 18 T55 20 T65 15 T75 12 T85 14 T100 8"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-        fill="none"
-      />
-      <path
-        d="M0 32 Q10 28, 15 25 T30 22 T45 18 T55 20 T65 15 T75 12 T85 14 T100 8 L100 40 L0 40 Z"
-        fill="url(#sparkPurple)"
-      />
-    </svg>
-  );
-}
-
-function SparklineOrange() {
-  return (
-    <svg className="stat-card-sparkline" viewBox="0 0 100 40" fill="none" preserveAspectRatio="none">
-      <defs>
-        <linearGradient id="sparkOrange" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="currentColor" stopOpacity="0.18" />
-          <stop offset="100%" stopColor="currentColor" stopOpacity="0" />
-        </linearGradient>
-      </defs>
-      <path
-        d="M0 30 Q12 32, 20 26 T35 20 T50 24 T60 16 T72 18 T85 10 T100 12"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-        fill="none"
-      />
-      <path
-        d="M0 30 Q12 32, 20 26 T35 20 T50 24 T60 16 T72 18 T85 10 T100 12 L100 40 L0 40 Z"
-        fill="url(#sparkOrange)"
-      />
-    </svg>
-  );
-}
-
-function SparklineMixed() {
-  return (
-    <svg className="stat-card-sparkline" viewBox="0 0 100 40" fill="none" preserveAspectRatio="none">
-      <defs>
-        <linearGradient id="sparkMixed" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="currentColor" stopOpacity="0.18" />
-          <stop offset="100%" stopColor="currentColor" stopOpacity="0" />
-        </linearGradient>
-      </defs>
-      <path
-        d="M0 28 Q8 26, 18 30 T32 22 T48 20 T58 24 T70 16 T82 18 T100 10"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-        fill="none"
-      />
-      <path
-        d="M0 28 Q8 26, 18 30 T32 22 T48 20 T58 24 T70 16 T82 18 T100 10 L100 40 L0 40 Z"
-        fill="url(#sparkMixed)"
-      />
-    </svg>
-  );
-}
-
-/* ── Dashboard Page ── */
 export default async function DashboardPage() {
   const supabase = await createClient();
-  const [{ count: annonces }, { count: evenements }, { count: unreadMessages }] = await Promise.all([
-    supabase.from("annonces").select("*", { count: "exact", head: true }),
-    supabase.from("evenements").select("*", { count: "exact", head: true }),
-    supabase.from("messages_contact").select("*", { count: "exact", head: true }).eq("lu", false),
+  const today = new Date().toISOString().slice(0, 10);
+  const [annonces, evenements, messages, structures] = await Promise.all([
+    supabase.from("annonces").select("*", { count: "exact", head: true }).eq("active", true),
+    supabase.from("evenements").select("id, title, date, tag", { count: "exact" }).gte("date", today).order("date").limit(4),
+    supabase.from("messages_contact").select("id, nom, message, created_at", { count: "exact" }).eq("lu", false).order("created_at", { ascending: false }).limit(4),
+    supabase.from("structures").select("slug, id_sigle, full_name, public_cible, rendez_vous, description, mission, photo_principale").order("id_sigle"),
   ]);
 
-  const stats = [
-    {
-      label: "Annonces actives",
-      value: annonces ?? 0,
-      icon: "/icones/annonces.png",
-      iconColor: "purple" as const,
-      href: "/annonces",
-      sparkline: <SparklinePurple />,
-      animDelay: "animate-fade-in",
-    },
-    {
-      label: "Événements à venir",
-      value: evenements ?? 0,
-      icon: "/icones/évènement.png",
-      iconColor: "orange" as const,
-      href: "/evenements",
-      sparkline: <SparklineOrange />,
-      animDelay: "animate-fade-in-delay-1",
-    },
-    {
-      label: "Messages non lus",
-      value: unreadMessages ?? 0,
-      icon: "/icones/message.png",
-      iconColor: "blue" as const,
-      href: "/messages",
-      sparkline: <SparklineMixed />,
-      animDelay: "animate-fade-in-delay-2",
-    },
-  ];
+  const unread = messages.count ?? 0;
+  const upcoming = evenements.count ?? 0;
+  const active = annonces.count ?? 0;
+  const incomplete = (structures.data ?? []).map((s) => ({ ...s, missing: missingFields(s) })).filter((s) => s.missing.length > 0);
 
-  const quickAccess = [
-    {
-      href: "/hero-image",
-      label: "Image à la une",
-      description: "Gérer la bannière principale du site",
-      icon: "/icones/image_a_la_une.png",
-      gradient: "from-white/5 to-transparent",
-      border: "hover:border-[var(--border-medium)]",
-      glow: "hover:shadow-[0_8px_24px_rgba(0,0,0,0.35)]",
-    },
-    {
-      href: "/annonces",
-      label: "Nouvelle annonce",
-      description: "Publier une annonce pour la communauté",
-      icon: "/icones/annonces.png",
-      gradient: "from-white/5 to-transparent",
-      border: "hover:border-[var(--border-medium)]",
-      glow: "hover:shadow-[0_8px_24px_rgba(0,0,0,0.35)]",
-    },
-    {
-      href: "/evenements",
-      label: "Nouvel événement",
-      description: "Créer un événement à venir",
-      icon: "/icones/évènement.png",
-      gradient: "from-white/5 to-transparent",
-      border: "hover:border-[var(--border-medium)]",
-      glow: "hover:shadow-[0_8px_24px_rgba(0,0,0,0.35)]",
-    },
-    {
-      href: "/pasteurs",
-      label: "Ajouter un pasteur",
-      description: "Enregistrer un nouveau membre du clergé",
-      icon: "/icones/pasteurs.png",
-      gradient: "from-white/5 to-transparent",
-      border: "hover:border-[var(--border-medium)]",
-      glow: "hover:shadow-[0_8px_24px_rgba(0,0,0,0.35)]",
-    },
-    {
-      href: "/construction",
-      label: "Mise à jour chantier",
-      description: "Suivre l&apos;avancement des travaux",
-      icon: "/icones/construction.png",
-      gradient: "from-white/5 to-transparent",
-      border: "hover:border-[var(--border-medium)]",
-      glow: "hover:shadow-[0_8px_24px_rgba(0,0,0,0.35)]",
-    },
-    {
-      href: "/utilisateurs",
-      label: "Gérer les admins",
-      description: "Administrer les comptes et les rôles",
-      icon: "/icones/utilisateurs.png",
-      gradient: "from-white/5 to-transparent",
-      border: "hover:border-[var(--border-medium)]",
-      glow: "hover:shadow-[0_8px_24px_rgba(0,0,0,0.35)]",
-    },
+  const figures = [
+    { href: "/evenements", value: upcoming, label: upcoming > 1 ? "événements à venir" : "événement à venir" },
+    { href: "/annonces", value: active, label: active > 1 ? "annonces en ligne" : "annonce en ligne" },
   ];
 
   return (
-    <div>
-      {/* ── Welcome Banner ── */}
-      <div className="welcome-banner relative overflow-hidden mb-8 animate-fade-in">
-        <div className="welcome-banner-orb absolute -top-20 -right-20 w-60 h-60 rounded-full" />
-        <div className="welcome-banner-orb absolute -bottom-16 -left-16 w-48 h-48 rounded-full" />
-
-        <div className="relative z-10 px-8 py-7 flex items-center justify-between">
+    <div className="animate-fade-in">
+      <div className="on-dark grid gap-5 text-white xl:grid-cols-[1.7fr_1fr]">
+        <section className="flex flex-col justify-between rounded-[28px] bg-[var(--navy)] p-7 sm:p-10">
           <div>
-            <h1 className="text-2xl font-bold text-[var(--text-primary)] tracking-tight">
-              Bienvenue sur CEY Admin
-            </h1>
-            <p className="text-sm text-[var(--text-secondary)] mt-1.5 max-w-md">
-              Gérez votre contenu, suivez vos statistiques et administrez votre communauté depuis votre espace centralisé.
+            <p className="text-[15px] text-[#d0d4f0] first-letter:uppercase">
+              {new Date().toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}
             </p>
+            <h1 className="mt-2 font-display text-[34px] leading-[1.08] tracking-[-0.02em] sm:text-[46px]">
+              <span className="block font-light">Bienvenue,</span>
+              <span className="block font-bold">voici où en est le site</span>
+            </h1>
           </div>
-          <div className="hidden md:flex items-center gap-3">
-            <div className="text-right">
-              <p className="text-xs text-[var(--text-muted)] uppercase tracking-wider font-medium">Aujourd&apos;hui</p>
-              <p className="text-sm text-[var(--text-secondary)] font-medium mt-0.5">
-                {new Date().toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}
-              </p>
-            </div>
-            <div className="w-px h-10 bg-[var(--border-subtle)]" />
-            <img src="/icones/CEY.jpg" alt="CEY" className="w-12 h-12 rounded-xl object-cover border border-[var(--border-subtle)]" />
-          </div>
-        </div>
+          <ul className="mt-8 grid border-t border-white/20 sm:grid-cols-2 sm:gap-x-8">
+            {figures.map((f) => (
+              <li key={f.href} className="max-sm:border-b max-sm:border-white/20 max-sm:last:border-0">
+                <Link href={f.href} className="group flex items-center gap-4 rounded-lg py-5 sm:pb-0 sm:pt-7">
+                  <span className="font-display text-[44px] font-bold leading-none tabular-nums sm:text-[56px]">{f.value}</span>
+                  <span className="text-[15px] leading-snug text-[#d0d4f0] group-hover:text-white group-hover:underline sm:max-w-[9em]">{f.label}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        <Link href="/messages" className="group flex flex-col justify-between gap-8 rounded-[28px] bg-[var(--brand)] p-7 transition-colors hover:bg-[var(--brand-dark)] sm:p-10">
+          <span>
+            <span className="block font-display text-[88px] font-bold leading-[0.85] tracking-[-0.04em] tabular-nums sm:text-[120px]">{unread}</span>
+            <span className="mt-4 block font-display text-2xl font-light sm:text-[28px]">{unread === 0 ? "message en attente" : unread > 1 ? "messages non lus" : "message non lu"}</span>
+          </span>
+          <span className="flex items-center gap-2.5 font-semibold">
+            {unread === 0 ? "Voir les messages" : "Lire maintenant"}
+            <Icon name="arrow" className="transition-transform group-hover:translate-x-1" />
+          </span>
+        </Link>
       </div>
 
-      {/* ── Stat Cards ── */}
-      <div className="stat-cards">
-        {stats.map((s) => (
-          <a key={s.label} href={s.href} className={`stat-card ${s.animDelay}`}>
-            <div className={`stat-card-icon ${s.iconColor}`}>
-              <img src={s.icon} alt="" className="w-5 h-5 object-contain" />
-            </div>
-            <div className="stat-card-top">
-              <div className="stat-card-info">
-                <div className="stat-card-value">{s.value}</div>
-                <div className="stat-card-label">{s.label}</div>
-              </div>
-              {s.sparkline}
-            </div>
-          </a>
-        ))}
+      <div className="mt-6 grid items-start gap-6 lg:grid-cols-2">
+        <Panel title="À lire" href="/messages" link="Tous les messages" empty="Aucun message en attente.">
+          {(messages.data ?? []).map((m) => (
+            <li key={m.id}>
+              <Link href="/messages" className="block px-6 py-4 hover:bg-[var(--bg-surface-hover)] sm:px-7">
+                <span className="flex items-baseline justify-between gap-4">
+                  <span className="truncate font-semibold">{m.nom}</span>
+                  <span className="flex-none text-sm text-[var(--text-muted)]">{new Date(m.created_at).toLocaleDateString("fr-FR", { day: "numeric", month: "short" })}</span>
+                </span>
+                <span className="mt-1 line-clamp-1 text-[15px] text-[var(--text-secondary)]">{m.message}</span>
+              </Link>
+            </li>
+          ))}
+        </Panel>
+
+        <Panel title="Prochains rendez-vous" href="/evenements" link="Tous les événements" empty="Aucun événement à venir.">
+          {(evenements.data ?? []).map((e) => (
+            <li key={e.id} className="flex items-center gap-5 px-6 py-4 sm:px-7">
+              <DateTile date={e.date} />
+              <span className="min-w-0">
+                <span className="block truncate font-semibold">{e.title}</span>
+                {e.tag ? <span className="mt-0.5 block text-[15px] text-[var(--text-secondary)]">{e.tag}</span> : null}
+              </span>
+            </li>
+          ))}
+        </Panel>
       </div>
 
-      {/* ── Quick Access — Premium Grid ── */}
-      <div className="animate-fade-in-delay-3">
-        <div className="flex items-center justify-between mb-5">
-          <div>
-            <h2 className="text-lg font-semibold text-[var(--text-primary)] tracking-tight">Accès rapides</h2>
-            <p className="text-xs text-[var(--text-muted)] mt-0.5">Raccourcis vers les actions les plus fréquentes</p>
-          </div>
-          <div className="h-px flex-1 mx-6 bg-gradient-to-r from-transparent via-[var(--border-subtle)] to-transparent" />
-        </div>
+      {incomplete.length > 0 ? (
+        <section className="mt-6 rounded-[24px] border border-[var(--border-subtle)] bg-white py-6">
+          <h2 className="px-6 font-display text-2xl font-semibold sm:px-7">À compléter</h2>
+          <p className="mt-1 px-6 text-[15px] text-[var(--text-secondary)] sm:px-7">Ces informations manquent sur les pages Structures du site.</p>
+          <ul className="mt-4 divide-y divide-[var(--border-subtle)] border-t border-[var(--border-subtle)]">
+            {incomplete.map((s) => (
+              <li key={s.slug}>
+                <Link href={`/structures/${s.slug}`} className="flex items-center gap-5 px-6 py-4 hover:bg-[var(--bg-surface-hover)] sm:px-7">
+                  <span className="w-20 flex-none font-display text-lg font-bold">{s.id_sigle}</span>
+                  <span className="min-w-0 flex-1 text-[15px] text-[var(--text-secondary)] first-letter:uppercase">{s.missing.join(", ")}</span>
+                  <Icon name="arrow" className="text-[var(--accent-purple)]" />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
 
-        <DashboardShortcuts items={quickAccess} />
-      </div>
+      <h2 className="mb-4 mt-12 font-display text-2xl font-semibold">Que voulez-vous faire ?</h2>
+      <DashboardShortcuts />
     </div>
+  );
+}
+
+function Panel({ title, href, link, empty, children }: { title: string; href: string; link: string; empty: string; children: React.ReactNode[] }) {
+  return (
+    <section className="overflow-hidden rounded-[24px] border border-[var(--border-subtle)] bg-white">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 px-6 pb-3 pt-5 sm:px-7">
+        <h2 className="font-display text-2xl font-semibold">{title}</h2>
+        <Link href={href} className="inline-flex min-h-11 items-center text-[15px] font-semibold text-[var(--accent-purple)] hover:underline">{link}</Link>
+      </div>
+      {children.length > 0 ? (
+        <ul className="divide-y divide-[var(--border-subtle)] border-t border-[var(--border-subtle)]">{children}</ul>
+      ) : (
+        <p className="border-t border-[var(--border-subtle)] px-6 py-8 text-[15px] text-[var(--text-secondary)] sm:px-7">{empty}</p>
+      )}
+    </section>
   );
 }
