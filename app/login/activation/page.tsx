@@ -1,5 +1,8 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import { AuthLayout } from "@/components/shell/AuthLayout";
+import { Button } from "@/components/ui/Button";
+import { FormError, Input } from "@/components/ui/Field";
 import { createClient } from "@/lib/supabase/client";
 import type { EmailOtpType } from "@supabase/supabase-js";
 import { useRouter } from "next/navigation";
@@ -141,67 +144,19 @@ export default function ActivationPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[var(--bg-body)] flex items-center justify-center animate-fade-in px-4">
-      <div className="content-card w-full max-w-sm relative z-10 shadow-2xl">
-        <div className="text-center mb-8">
-          <div className="w-14 h-14 bg-[#262626] border border-[var(--border-subtle)] rounded-xl mx-auto mb-4 flex items-center justify-center">
-            <img
-              src="/icones/CEY.jpg"
-              alt="Logo de la Communauté Évangélique de Yamtenga"
-              className="h-11 w-11 rounded-full object-cover"
-            />
-          </div>
-          <h1 className="text-2xl font-bold text-[var(--text-primary)] tracking-tight">Activer votre compte</h1>
-          <p className="text-sm text-[var(--text-secondary)] mt-2">
-            {loading ? "Vérification de l’invitation..." : email || "Invitation reçue"}
-          </p>
-        </div>
-
-        {loading ? (
-          <p className="text-sm text-[var(--text-muted)] text-center">Veuillez patienter...</p>
-        ) : (
-          <form onSubmit={handleActivation} className="space-y-5">
-            <div>
-              <label className="block text-sm font-medium text-[var(--text-secondary)] mb-1.5 ml-1">Nouveau mot de passe</label>
-              <input
-                type="password"
-                value={password}
-                onChange={(event) => setPassword(event.target.value)}
-                required
-                minLength={6}
-                autoComplete="new-password"
-                className="w-full bg-[var(--bg-input)] border border-[var(--border-subtle)] text-[var(--text-primary)] rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-[var(--accent-purple)]"
-              />
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-[var(--text-secondary)] mb-1.5 ml-1">Confirmer le mot de passe</label>
-              <input
-                type="password"
-                value={confirmation}
-                onChange={(event) => setConfirmation(event.target.value)}
-                required
-                minLength={6}
-                autoComplete="new-password"
-                className="w-full bg-[var(--bg-input)] border border-[var(--border-subtle)] text-[var(--text-primary)] rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-[var(--accent-purple)]"
-              />
-            </div>
-            {error && <p className="text-sm text-[#f87171] bg-[#f87171]/10 px-3 py-2 rounded-lg border border-[#f87171]/20">{error}</p>}
-            <button
-              type="submit"
-              disabled={
-                saving ||
-                loading ||
-                password.length < 6 ||
-                confirmation.length < 6 ||
-                password !== confirmation
-              }
-              className="w-full bg-[var(--accent-purple)] text-[#111] rounded-xl py-2.5 text-sm font-semibold hover:bg-[var(--accent-hover)] transition-all disabled:opacity-50"
-            >
-              {saving ? "Activation..." : "Activer le compte"}
-            </button>
-          </form>
-        )}
-      </div>
-    </div>
+    <AuthLayout title="Activer votre compte" description={loading ? "Vérification de l’invitation…" : email || "Choisissez votre mot de passe pour commencer."}>
+      {loading ? (
+        <p role="status" className="text-[15px] text-[var(--text-secondary)]">Veuillez patienter…</p>
+      ) : (
+        <form onSubmit={handleActivation} className="space-y-5">
+          <Input label="Nouveau mot de passe" hint="6 caractères au minimum" type="password" value={password} onChange={(event) => setPassword(event.target.value)} required minLength={6} autoComplete="new-password" />
+          <Input label="Confirmer le mot de passe" type="password" value={confirmation} onChange={(event) => setConfirmation(event.target.value)} required minLength={6} autoComplete="new-password" />
+          <FormError>{error}</FormError>
+          <Button type="submit" busy={saving} disabled={loading || password.length < 6 || confirmation.length < 6 || password !== confirmation} className="w-full">
+            {saving ? "Activation…" : "Activer le compte"}
+          </Button>
+        </form>
+      )}
+    </AuthLayout>
   );
 }
