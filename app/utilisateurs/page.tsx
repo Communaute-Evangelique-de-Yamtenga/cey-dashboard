@@ -244,17 +244,17 @@ export default function UtilisateursPage() {
         <h2 className="font-semibold text-[var(--text-primary)] mb-3">Ajouter un administrateur</h2>
         <form onSubmit={handleAdd} className="grid grid-cols-2 gap-3">
           <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Email" required className="bg-[var(--bg-input)] border border-[var(--border-subtle)] text-[var(--text-primary)] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[var(--accent-purple)] transition-colors" />
-          <p className="text-xs text-[var(--text-muted)] col-span-2">Une invitation sera envoyée. La personne choisira son mot de passe après avoir confirmé son email.</p>
+          <p className="text-sm text-[var(--text-muted)] col-span-2">Une invitation sera envoyée. La personne choisira son mot de passe après avoir confirmé son email.</p>
           <select value={role} onChange={(e) => setRole(e.target.value as AdminRole)} className="bg-[var(--bg-input)] border border-[var(--border-subtle)] text-[var(--text-primary)] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[var(--accent-purple)] transition-colors">
             {availableRoles.map((r) => (
               <option key={r} value={r}>{ROLE_LABELS[r]}</option>
             ))}
           </select>
           <button type="submit" disabled={loading} className="bg-[var(--accent-purple)] text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-[var(--accent-hover)] transition-colors disabled:opacity-50">{loading ? "Création..." : "Créer"}</button>
-          <p className="text-xs text-[var(--text-muted)] col-span-2">{ROLE_DESCRIPTIONS[role]}</p>
-          {error && <p className="text-sm text-[#f87171] col-span-2">{error}</p>}
-          {actionNotice && <p className="text-sm text-[#4ade80] col-span-2">{actionNotice}</p>}
-          {actionError && <p className="text-sm text-[#f87171] col-span-2">{actionError}</p>}
+          <p className="text-sm text-[var(--text-muted)] col-span-2">{ROLE_DESCRIPTIONS[role]}</p>
+          {error && <p className="text-sm text-[var(--danger)] col-span-2">{error}</p>}
+          {actionNotice && <p className="text-sm text-[var(--success)] col-span-2">{actionNotice}</p>}
+          {actionError && <p className="text-sm text-[var(--danger)] col-span-2">{actionError}</p>}
         </form>
       </div>
       <div className="content-card !p-0 divide-y divide-[var(--border-subtle)] overflow-hidden">
@@ -269,20 +269,20 @@ export default function UtilisateursPage() {
             ? ["super_admin", "admin", "editeur", "lecteur"] as AdminRole[]
             : ["admin", "editeur", "lecteur"] as AdminRole[];
           return (
-            <div key={u.id} className="flex items-center justify-between p-4 hover:bg-[var(--bg-surface-hover)] transition-colors">
+            <div key={u.id} className="flex flex-wrap items-center justify-between gap-3 p-4 hover:bg-[var(--bg-surface-hover)] transition-colors">
               <div>
                 <p className="text-sm font-medium text-[var(--text-primary)]">{u.email}</p>
-                <span className="inline-block mt-1 text-xs bg-[var(--accent-purple-glow)] text-[var(--accent-purple-light)] border border-[var(--border-subtle)] px-2 py-0.5 rounded-full">{ROLE_LABELS[resolved]}</span>
+                <span className="inline-block mt-1 text-sm bg-[var(--accent-purple-glow)] text-[var(--accent-purple-light)] border border-[var(--border-subtle)] px-2 py-0.5 rounded-full">{ROLE_LABELS[resolved]}</span>
                 {u.status === "actif" ? (
-                  <span className="inline-block mt-1 ml-2 text-xs px-2 py-0.5 rounded-full border text-[#4ade80] border-[#4ade80]/30 bg-[#4ade80]/10">Actif</span>
+                  <span className="inline-block mt-1 ml-2 text-sm px-2 py-0.5 rounded-full border text-[var(--success)] border-[var(--success)]/30 bg-[var(--success)]/10">Actif</span>
                 ) : u.invitationExpired ? (
                   <span className="inline-flex items-center gap-2 mt-1 ml-2">
-                    <button type="button" onClick={() => void handleResendInvitation(u)} className="text-xs px-2 py-0.5 rounded-full border text-[#4ade80] border-[#4ade80]/30 bg-[#4ade80]/10 hover:bg-[#4ade80]/20">Renvoyer le lien</button>
-                    <button type="button" onClick={() => void handleRemoveExpiredInvitation(u)} className="text-xs px-2 py-0.5 rounded-full border text-[#f87171] border-[#f87171]/30 bg-[#f87171]/10 hover:bg-[#f87171]/20">
+                    <button type="button" onClick={() => void handleResendInvitation(u)} className="text-sm px-2 py-0.5 rounded-full border text-[var(--success)] border-[var(--success)]/30 bg-[var(--success)]/10 hover:bg-[var(--success)]/20">Renvoyer le lien</button>
+                    <button type="button" onClick={() => void handleRemoveExpiredInvitation(u)} className="text-sm px-2 py-0.5 rounded-full border text-[var(--danger)] border-[var(--danger)]/30 bg-[var(--danger)]/10 hover:bg-[var(--danger)]/20">
                       Supprimer
                     </button>
                     {expiredInvitationToRemove === u.id && (
-                      <span className="inline-flex items-center gap-2 text-xs text-[#f87171]">
+                      <span className="inline-flex items-center gap-2 text-sm text-[var(--danger)]">
                         Confirmer la suppression ?
                         <button type="button" onClick={() => void handleRemoveExpiredInvitation(u)} className="font-semibold underline">Oui</button>
                         <button type="button" onClick={() => setExpiredInvitationToRemove(null)} className="underline">Annuler</button>
@@ -290,11 +290,11 @@ export default function UtilisateursPage() {
                     )}
                   </span>
                 ) : (
-                  <span className="inline-block mt-1 ml-2 text-xs px-2 py-0.5 rounded-full border text-[#fbbf24] border-[#fbbf24]/30 bg-[#fbbf24]/10">En attente</span>
+                  <span className="inline-block mt-1 ml-2 text-sm px-2 py-0.5 rounded-full border text-[var(--warning)] border-[var(--warning)]/30 bg-[var(--warning)]/10">En attente</span>
                 )}
-                <p className="text-[11px] text-[var(--text-muted)] mt-1 max-w-md">{ROLE_DESCRIPTIONS[resolved]}</p>
+                <p className="text-[13px] text-[var(--text-muted)] mt-1 max-w-md">{ROLE_DESCRIPTIONS[resolved]}</p>
                 {invitationNotice?.email === u.email.toLowerCase() && (
-                  <p className="text-sm text-[#4ade80] mt-2">{invitationNotice.message}</p>
+                  <p className="text-sm text-[var(--success)] mt-2">{invitationNotice.message}</p>
                 )}
               </div>
               {canEditRole || (access.canDeleteUsers && !isSelf) ? (
@@ -303,7 +303,7 @@ export default function UtilisateursPage() {
                     <select
                       value={resolved}
                       onChange={(event) => void handleRoleChange(u.id, event.target.value as AdminRole)}
-                      className="bg-[var(--bg-input)] border border-[var(--border-subtle)] text-[var(--text-primary)] rounded-lg px-2 py-1 text-xs"
+                      className="bg-[var(--bg-input)] border border-[var(--border-subtle)] text-[var(--text-primary)] rounded-lg px-2 py-1 text-sm"
                       aria-label={`Modifier le rôle de ${u.email}`}
                     >
                       {roleOptions.map((option) => (
@@ -312,11 +312,11 @@ export default function UtilisateursPage() {
                     </select>
                   )}
                   {access.canDeleteUsers && !isSelf && (
-                    <button onClick={() => handleDelete(u.id)} className="text-xs text-[#f87171] hover:text-[#fca5a5] transition-colors">Supprimer</button>
+                    <button onClick={() => handleDelete(u.id)} className="text-sm text-[var(--danger)] hover:text-[var(--danger-hover)] transition-colors">Supprimer</button>
                   )}
                 </div>
               ) : (
-                <span className="text-[11px] text-[var(--text-muted)]">{isSelf ? "Vous" : "Modification réservée aux administrateurs"}</span>
+                <span className="text-[13px] text-[var(--text-muted)]">{isSelf ? "Vous" : "Modification réservée aux administrateurs"}</span>
               )}
             </div>
           );
@@ -340,7 +340,7 @@ export default function UtilisateursPage() {
                 autoComplete="current-password"
                 className="w-full bg-[var(--bg-input)] border border-[var(--border-subtle)] text-[var(--text-primary)] rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-[var(--accent-purple)]"
               />
-              {reauthError && <p className="text-sm text-[#f87171] bg-[#f87171]/10 px-3 py-2 rounded-lg">{reauthError}</p>}
+              {reauthError && <p className="text-sm text-[var(--danger)] bg-[var(--danger)]/10 px-3 py-2 rounded-lg">{reauthError}</p>}
               <div className="flex gap-3">
                 <button type="button" onClick={() => setPendingRoleChange(null)} className="flex-1 border border-[var(--border-subtle)] text-[var(--text-secondary)] rounded-xl py-2.5 text-sm font-medium">Annuler</button>
                 <button type="submit" disabled={reauthLoading} className="flex-1 bg-[var(--accent-purple)] text-white rounded-xl py-2.5 text-sm font-semibold disabled:opacity-50">
@@ -369,7 +369,7 @@ export default function UtilisateursPage() {
                     autoComplete="current-password"
                     className="w-full bg-[var(--bg-input)] border border-[var(--border-subtle)] text-[var(--text-primary)] rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-[var(--accent-purple)]"
                   />
-                  {deleteError && <p className="text-sm text-[#f87171] bg-[#f87171]/10 px-3 py-2 rounded-lg">{deleteError}</p>}
+                  {deleteError && <p className="text-sm text-[var(--danger)] bg-[var(--danger)]/10 px-3 py-2 rounded-lg">{deleteError}</p>}
                   <div className="flex gap-3">
                     <button type="button" onClick={() => setPendingDelete(null)} className="flex-1 border border-[var(--border-subtle)] text-[var(--text-secondary)] rounded-xl py-2.5 text-sm font-medium">Annuler</button>
                     <button type="submit" disabled={deletePasswordLoading} className="flex-1 bg-[var(--accent-purple)] text-white rounded-xl py-2.5 text-sm font-semibold disabled:opacity-50">{deletePasswordLoading ? "Vérification..." : "Continuer"}</button>

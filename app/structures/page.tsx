@@ -45,7 +45,7 @@ export default function StructuresPage() {
       )}
 
       {error && (
-        <div className="bg-[#f87171]/10 border border-[#f87171]/30 text-[#f87171] px-4 py-3 rounded-lg text-sm mb-4">
+        <div className="bg-[var(--danger)]/10 border border-[var(--danger)]/30 text-[var(--danger)] px-4 py-3 rounded-lg text-sm mb-4">
           {error}
         </div>
       )}
@@ -62,8 +62,8 @@ export default function StructuresPage() {
               <span className="text-sm text-[var(--text-secondary)]">{s.full_name}</span>
             </div>
             <div className="flex flex-wrap gap-2">
-              <span className="text-xs bg-[var(--bg-input)] border border-[var(--border-subtle)] text-[var(--text-primary)] px-2 py-1 rounded-full">{s.public_cible}</span>
-              <span className="text-xs bg-[var(--bg-input)] border border-[var(--border-subtle)] text-[var(--text-primary)] px-2 py-1 rounded-full">{s.rendez_vous}</span>
+              <span className="text-sm bg-[var(--bg-input)] border border-[var(--border-subtle)] text-[var(--text-primary)] px-2 py-1 rounded-full">{s.public_cible}</span>
+              <span className="text-sm bg-[var(--bg-input)] border border-[var(--border-subtle)] text-[var(--text-primary)] px-2 py-1 rounded-full">{s.rendez_vous}</span>
             </div>
           </Link>
         ))}

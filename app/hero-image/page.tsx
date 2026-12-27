@@ -78,7 +78,7 @@ export default function HeroImagePage() {
         <div className="flex items-center justify-between mb-4">
           <div>
             <h2 className="font-semibold text-[var(--text-primary)]">Image principale (Hero)</h2>
-            <p className="text-xs text-[var(--text-secondary)] mt-0.5">Affichée en haut de la page d&apos;accueil — 1 seule image</p>
+            <p className="text-sm text-[var(--text-secondary)] mt-0.5">Affichée en haut de la page d&apos;accueil — 1 seule image</p>
           </div>
           {canWrite && (
           <>
@@ -90,7 +90,7 @@ export default function HeroImagePage() {
           >
             {uploading ? "Upload..." : heroImage ? "Remplacer" : "+ Ajouter"}
           </button>
-          {uploadError && <p className="text-xs text-[#f87171]">{uploadError}</p>}
+          {uploadError && <p className="text-sm text-[var(--danger)]">{uploadError}</p>}
           </>
           )}
         </div>
@@ -102,7 +102,7 @@ export default function HeroImagePage() {
               {canDeleteContent && (
               <button
                 onClick={handleDelete}
-                className="absolute top-2 right-2 bg-[#f87171] hover:bg-[#ef4444] text-white rounded-full w-6 h-6 text-xs hidden group-hover:flex items-center justify-center transition-colors shadow-lg"
+                className="absolute top-2 right-2 bg-[var(--danger)] hover:bg-[var(--danger-hover)] text-white rounded-full w-6 h-6 text-sm hidden group-hover:flex items-center justify-center transition-colors shadow-lg"
               >×</button>
               )}
             </div>
@@ -114,7 +114,7 @@ export default function HeroImagePage() {
                 placeholder="Légende (ex: 31 Jours de prière)"
                 className="flex-1 bg-[var(--bg-input)] border border-[var(--border-subtle)] text-[var(--text-primary)] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[var(--accent-purple)] transition-colors"
               />
-              <button onClick={handleCaptionSave} className="bg-[var(--bg-surface-hover)] border border-[var(--border-subtle)] text-[var(--text-primary)] px-4 py-2 rounded-lg text-sm font-medium hover:bg-[var(--accent-purple)] hover:text-[#111] hover:border-transparent transition-all">
+              <button onClick={handleCaptionSave} className="bg-[var(--bg-surface-hover)] border border-[var(--border-subtle)] text-[var(--text-primary)] px-4 py-2 rounded-lg text-sm font-medium hover:bg-[var(--accent-purple)] hover:text-white hover:border-transparent transition-all">
                 Sauvegarder
               </button>
             </div>

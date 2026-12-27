@@ -199,23 +199,23 @@ export default function StructureDetailPage() {
         <h2 className="font-semibold text-[var(--text-primary)] mb-4">Informations générales</h2>
         <form onSubmit={handleSaveInfo} className="grid grid-cols-2 gap-3">
           <div className="col-span-2">
-            <label className="block text-xs text-[var(--text-secondary)] mb-1">Nom complet de la structure</label>
+            <label className="block text-sm text-[var(--text-secondary)] mb-1">Nom complet de la structure</label>
             <input value={infoForm.full_name} onChange={(e) => setInfoForm({ ...infoForm, full_name: e.target.value })} placeholder="Ex: Jeunesse des Assemblées de Dieu" className="w-full bg-[var(--bg-input)] border border-[var(--border-subtle)] text-[var(--text-primary)] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[var(--accent-purple)] transition-colors" />
           </div>
           <div>
-            <label className="block text-xs text-[var(--text-secondary)] mb-1">Public cible</label>
+            <label className="block text-sm text-[var(--text-secondary)] mb-1">Public cible</label>
             <input value={infoForm.public_cible} onChange={(e) => setInfoForm({ ...infoForm, public_cible: e.target.value })} placeholder="Ex: Adolescents & jeunes" className="w-full bg-[var(--bg-input)] border border-[var(--border-subtle)] text-[var(--text-primary)] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[var(--accent-purple)] transition-colors" />
           </div>
           <div>
-            <label className="block text-xs text-[var(--text-secondary)] mb-1">Jour & heure du rendez-vous</label>
+            <label className="block text-sm text-[var(--text-secondary)] mb-1">Jour & heure du rendez-vous</label>
             <input value={infoForm.rendez_vous} onChange={(e) => setInfoForm({ ...infoForm, rendez_vous: e.target.value })} placeholder="Ex: Samedi · 15h00" className="w-full bg-[var(--bg-input)] border border-[var(--border-subtle)] text-[var(--text-primary)] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[var(--accent-purple)] transition-colors" />
           </div>
           <div className="col-span-2">
-            <label className="block text-xs text-[var(--text-secondary)] mb-1">Description — présentation générale de la structure</label>
+            <label className="block text-sm text-[var(--text-secondary)] mb-1">Description — présentation générale de la structure</label>
             <textarea value={infoForm.description} onChange={(e) => setInfoForm({ ...infoForm, description: e.target.value })} placeholder="Ex: La structure de la jeunesse..." rows={2} className="w-full bg-[var(--bg-input)] border border-[var(--border-subtle)] text-[var(--text-primary)] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[var(--accent-purple)] resize-none transition-colors" />
           </div>
           <div className="col-span-2">
-            <label className="block text-xs text-[var(--text-secondary)] mb-1">Mission — rôle et objectifs de la structure</label>
+            <label className="block text-sm text-[var(--text-secondary)] mb-1">Mission — rôle et objectifs de la structure</label>
             <textarea value={infoForm.mission} onChange={(e) => setInfoForm({ ...infoForm, mission: e.target.value })} placeholder="Ex: Elle organise les rencontres..." rows={2} className="w-full bg-[var(--bg-input)] border border-[var(--border-subtle)] text-[var(--text-primary)] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[var(--accent-purple)] resize-none transition-colors" />
           </div>
           {canWrite && <button type="submit" disabled={saving} className="bg-[var(--accent-purple)] text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-[var(--accent-hover)] transition-colors disabled:opacity-50 col-span-2 mt-2">Sauvegarder les informations</button>}
@@ -227,7 +227,7 @@ export default function StructureDetailPage() {
         <div className="flex items-center justify-between mb-4">
           <div>
             <h2 className="font-semibold text-[var(--text-primary)]">Photo principale</h2>
-            <p className="text-xs text-[var(--text-secondary)] mt-0.5">Affichée à côté du bouton &quot;Rejoindre cette structure&quot;</p>
+            <p className="text-sm text-[var(--text-secondary)] mt-0.5">Affichée à côté du bouton &quot;Rejoindre cette structure&quot;</p>
           </div>
           {canWrite && (
           <>
@@ -235,7 +235,7 @@ export default function StructureDetailPage() {
           <button onClick={() => principaleRef.current?.click()} disabled={uploading === "principale"} className="bg-[var(--accent-purple)] text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-[var(--accent-hover)] transition-colors disabled:opacity-50">
             {uploading === "principale" ? "Upload..." : structure.photo_principale ? "Remplacer" : "+ Ajouter"}
           </button>
-          {uploadError && <p className="text-xs text-[#f87171]">{uploadError}</p>}
+          {uploadError && <p className="text-sm text-[var(--danger)]">{uploadError}</p>}
           </>
           )}
         </div>
@@ -260,7 +260,7 @@ export default function StructureDetailPage() {
           <div className="flex items-center gap-2">
             <input ref={activitePhotoRef} type="file" accept="image/*" onChange={handleUploadActivitePhoto} className="hidden" />
             <button type="button" onClick={() => activitePhotoRef.current?.click()} className="border border-[var(--border-subtle)] text-[var(--text-primary)] rounded-lg px-3 py-2 text-sm hover:bg-[var(--bg-surface-hover)] transition-colors">{uploading === "activite_photo" ? "Upload..." : "Photo"}</button>
-            {uploadError && <p className="text-xs text-[#f87171]">{uploadError}</p>}
+            {uploadError && <p className="text-sm text-[var(--danger)]">{uploadError}</p>}
             {activiteForm.photo && <Image src={activiteForm.photo} alt="" width={40} height={40} className="w-10 h-10 rounded object-cover border border-[var(--border-subtle)]" />}
           </div>
           <div className="flex gap-2 col-span-2 mt-2">
@@ -272,7 +272,7 @@ export default function StructureDetailPage() {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {upcoming.length > 0 && (
             <div>
-              <p className="text-xs font-bold uppercase tracking-wide text-[var(--accent-blue)] mb-2">À venir</p>
+              <p className="text-sm font-bold uppercase tracking-wide text-[var(--accent-blue)] mb-2">À venir</p>
               <div className="divide-y divide-[var(--border-subtle)] border border-[var(--border-subtle)] rounded-lg overflow-hidden">
                 {upcoming.map((a) => (
                   <div key={a.id} className="flex items-center justify-between p-3 hover:bg-[var(--bg-surface-hover)] transition-colors">
@@ -280,12 +280,12 @@ export default function StructureDetailPage() {
                       {a.photo && <Image src={a.photo} alt="" width={40} height={40} className="w-10 h-10 rounded object-cover border border-[var(--border-subtle)]" />}
                       <div>
                         <p className="text-sm font-medium text-[var(--text-primary)]">{a.title}</p>
-                        <p className="text-xs text-[var(--text-secondary)]">{a.date}</p>
+                        <p className="text-sm text-[var(--text-secondary)]">{a.date}</p>
                       </div>
                     </div>
                     <div className="flex gap-2">
-                      {canWrite && <button onClick={() => startEditActivite(a)} className="text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors">Modifier</button>}
-                      {canDeleteContent && <button onClick={() => handleDeleteActivite(a.id)} className="text-xs text-[#f87171] hover:text-[#fca5a5] transition-colors">Supprimer</button>}
+                      {canWrite && <button onClick={() => startEditActivite(a)} className="text-sm text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors">Modifier</button>}
+                      {canDeleteContent && <button onClick={() => handleDeleteActivite(a.id)} className="text-sm text-[var(--danger)] hover:text-[var(--danger-hover)] transition-colors">Supprimer</button>}
                     </div>
                   </div>
                 ))}
@@ -295,7 +295,7 @@ export default function StructureDetailPage() {
 
           {past.length > 0 && (
             <div>
-              <p className="text-xs font-bold uppercase tracking-wide text-[var(--accent-pink)] mb-2">Passées</p>
+              <p className="text-sm font-bold uppercase tracking-wide text-[var(--accent-pink)] mb-2">Passées</p>
               <div className="divide-y divide-[var(--border-subtle)] border border-[var(--border-subtle)] rounded-lg overflow-hidden">
                 {past.map((a) => (
                   <div key={a.id} className="flex items-center justify-between p-3 hover:bg-[var(--bg-surface-hover)] transition-colors">
@@ -303,12 +303,12 @@ export default function StructureDetailPage() {
                       {a.photo && <Image src={a.photo} alt="" width={40} height={40} className="w-10 h-10 rounded object-cover border border-[var(--border-subtle)]" />}
                       <div>
                         <p className="text-sm font-medium text-[var(--text-primary)]">{a.title}</p>
-                        <p className="text-xs text-[var(--text-secondary)]">{a.date}</p>
+                        <p className="text-sm text-[var(--text-secondary)]">{a.date}</p>
                       </div>
                     </div>
                     <div className="flex gap-2">
-                      {canWrite && <button onClick={() => startEditActivite(a)} className="text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors">Modifier</button>}
-                      {canDeleteContent && <button onClick={() => handleDeleteActivite(a.id)} className="text-xs text-[#f87171] hover:text-[#fca5a5] transition-colors">Supprimer</button>}
+                      {canWrite && <button onClick={() => startEditActivite(a)} className="text-sm text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors">Modifier</button>}
+                      {canDeleteContent && <button onClick={() => handleDeleteActivite(a.id)} className="text-sm text-[var(--danger)] hover:text-[var(--danger-hover)] transition-colors">Supprimer</button>}
                     </div>
                   </div>
                 ))}
@@ -326,7 +326,7 @@ export default function StructureDetailPage() {
         <div className="flex items-center justify-between mb-4">
           <div>
             <p className="text-sm text-[var(--text-primary)] font-medium">Photo d&apos;ensemble du bureau</p>
-            <p className="text-xs text-[var(--text-secondary)]">Affichée dans la section &quot;Ils la conduisent&quot;</p>
+            <p className="text-sm text-[var(--text-secondary)]">Affichée dans la section &quot;Ils la conduisent&quot;</p>
           </div>
           {canWrite && (
           <>
@@ -334,7 +334,7 @@ export default function StructureDetailPage() {
           <button onClick={() => bureauImgRef.current?.click()} disabled={uploading === "bureau_img"} className="bg-[var(--accent-purple)] text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-[var(--accent-hover)] transition-colors disabled:opacity-50">
             {uploading === "bureau_img" ? "Upload..." : structure.photo_bureau ? "Remplacer" : "+ Ajouter"}
           </button>
-          {uploadError && <p className="text-xs text-[#f87171]">{uploadError}</p>}
+          {uploadError && <p className="text-sm text-[var(--danger)]">{uploadError}</p>}
           </>
           )}
         </div>
@@ -348,7 +348,7 @@ export default function StructureDetailPage() {
           <div className="flex items-center gap-2">
             <input ref={bureauPhotoRef} type="file" accept="image/*" onChange={handleUploadBureauPhoto} className="hidden" />
             <button type="button" onClick={() => bureauPhotoRef.current?.click()} className="border border-[var(--border-subtle)] text-[var(--text-primary)] rounded-lg px-3 py-2 text-sm hover:bg-[var(--bg-surface-hover)] transition-colors">{uploading === "bureau_photo" ? "Upload..." : "Photo"}</button>
-            {uploadError && <p className="text-xs text-[#f87171]">{uploadError}</p>}
+            {uploadError && <p className="text-sm text-[var(--danger)]">{uploadError}</p>}
             {bureauForm.photo && <Image src={bureauForm.photo} alt="" width={40} height={40} className="w-10 h-10 rounded-full object-cover border border-[var(--border-subtle)]" />}
           </div>
           <div className="flex gap-2">
@@ -362,15 +362,15 @@ export default function StructureDetailPage() {
           {bureau.map((m) => (
             <div key={m.id} className="flex items-center justify-between p-3 hover:bg-[var(--bg-surface-hover)] transition-colors">
               <div className="flex items-center gap-3">
-                {m.photo ? <Image src={m.photo} alt={m.nom} width={40} height={40} className="w-10 h-10 rounded-full object-cover border border-[var(--border-subtle)]" /> : <div className="w-10 h-10 rounded-full bg-[var(--bg-input)] border border-[var(--border-subtle)] flex items-center justify-center text-[var(--text-muted)] text-xs">👤</div>}
+                {m.photo ? <Image src={m.photo} alt={m.nom} width={40} height={40} className="w-10 h-10 rounded-full object-cover border border-[var(--border-subtle)]" /> : <div className="w-10 h-10 rounded-full bg-[var(--bg-input)] border border-[var(--border-subtle)] flex items-center justify-center text-[var(--text-muted)] text-sm">👤</div>}
                 <div>
-                  <p className="text-[11px] font-bold uppercase tracking-wide text-[var(--accent-orange)]">{m.role}</p>
+                  <p className="text-[13px] font-bold uppercase tracking-wide text-[var(--accent-orange)]">{m.role}</p>
                   <p className="text-sm font-medium text-[var(--text-primary)]">{m.nom || "Nom à compléter"}</p>
                 </div>
               </div>
               <div className="flex gap-2">
-                {canWrite && <button onClick={() => startEditBureau(m)} className="text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors">Modifier</button>}
-                {canDeleteContent && <button onClick={() => handleDeleteBureau(m.id)} className="text-xs text-[#f87171] hover:text-[#fca5a5] transition-colors">Supprimer</button>}
+                {canWrite && <button onClick={() => startEditBureau(m)} className="text-sm text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors">Modifier</button>}
+                {canDeleteContent && <button onClick={() => handleDeleteBureau(m.id)} className="text-sm text-[var(--danger)] hover:text-[var(--danger-hover)] transition-colors">Supprimer</button>}
               </div>
             </div>
           ))}
@@ -387,7 +387,7 @@ export default function StructureDetailPage() {
           <button onClick={() => galerieRef.current?.click()} disabled={uploading === "galerie"} className="bg-[var(--accent-purple)] text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-[var(--accent-hover)] transition-colors disabled:opacity-50">
             {uploading === "galerie" ? "Upload..." : "+ Ajouter des photos"}
           </button>
-          {uploadError && <p className="text-xs text-[#f87171]">{uploadError}</p>}
+          {uploadError && <p className="text-sm text-[var(--danger)]">{uploadError}</p>}
           </>
           )}
         </div>
@@ -398,7 +398,7 @@ export default function StructureDetailPage() {
             {galerie.map((p) => (
               <div key={p.id} className="group relative">
                 <Image src={p.url} alt="" width={320} height={112} className="w-full h-28 object-cover rounded-lg border border-[var(--border-subtle)]" />
-                {canDeleteContent && <button onClick={() => handleDeleteGalerie(p.id)} className="absolute top-1.5 right-1.5 bg-[#f87171] hover:bg-[#ef4444] text-white rounded-full w-5 h-5 text-xs hidden group-hover:flex items-center justify-center transition-colors shadow-lg">×</button>}
+                {canDeleteContent && <button onClick={() => handleDeleteGalerie(p.id)} className="absolute top-1.5 right-1.5 bg-[var(--danger)] hover:bg-[var(--danger-hover)] text-white rounded-full w-5 h-5 text-sm hidden group-hover:flex items-center justify-center transition-colors shadow-lg">×</button>}
               </div>
             ))}
           </div>
