@@ -22,6 +22,7 @@ function buildCsp(nonce: string): string {
   ].join("; ");
 }
 
+
 export async function middleware(request: NextRequest) {
   const nonce = Buffer.from(crypto.randomUUID()).toString("base64");
   const csp = buildCsp(nonce);

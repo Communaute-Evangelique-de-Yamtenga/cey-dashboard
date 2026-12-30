@@ -1,91 +1,93 @@
 "use client";
-import { useEffect, useState } from "react";
-import { adminFetch } from "@/lib/api";
+import { useState } from "react";
+import { Button } from "@/components/ui/Button";
+import { ConfirmDialog } from "@/components/ui/Dialog";
+import { Input, Select, Textarea } from "@/components/ui/Field";
+import { FormPanel } from "@/components/ui/FormPanel";
+import { DateTile, EmptyState, ListCard, PageHeader } from "@/components/ui/Page";
+import { RowActions } from "@/components/ui/RowActions";
 import { useAccess } from "@/lib/access";
-import { scrollToEditForm } from "@/lib/scroll-to-form";
+import { useCollection } from "@/lib/use-collection";
 
-const API = process.env.NEXT_PUBLIC_CEY_WEBSITE_URL ?? "http://localhost:3000";
+interface Evenement { id: string; title: string; description: string | null; date: string; tag: string | null; tag_accent: string | null; }
 
-interface Evenement { id: string; title: string; description: string; date: string; tag: string; tag_accent: string; }
-const empty = { title: "", description: "", date: "", tag: "", tag_accent: "blue" };
+const EMPTY = { title: "", description: "", date: "", tag: "", tag_accent: "blue" };
+const ACCENTS: Record<string, string> = { blue: "#2e3192", red: "#b4322a", navy: "#11143d" };
 
 export default function EvenementsPage() {
-  const { canWrite, canDeleteContent } = useAccess();
-  const [items, setItems] = useState<Evenement[]>([]);
-  const [form, setForm] = useState(empty);
-  const [editing, setEditing] = useState<string | null>(null);
-  const [loading, setLoading] = useState(false);
+  const { canWrite } = useAccess();
+  const { items, loadError, busy, reload, save, remove } = useCollection<Evenement>("evenements");
+  const [form, setForm] = useState(EMPTY);
+  const [editing, setEditing] = useState<string | "new" | null>(null);
+  const [error, setError] = useState("");
+  const [deleting, setDeleting] = useState<Evenement | null>(null);
 
-  async function load() {
-    const res = await adminFetch(`${API}/api/admin/evenements`);
-    setItems(await res.json());
+  // Ouagadougou est à l'heure UTC.
+  const today = new Date().toISOString().slice(0, 10);
+  const upcoming = items?.filter((e) => e.date >= today) ?? null;
+  const past = items?.filter((e) => e.date < today).reverse() ?? [];
+
+  function openForm(item?: Evenement) {
+    setEditing(item?.id ?? "new");
+    setForm(item ? { title: item.title, description: item.description ?? "", date: item.date, tag: item.tag ?? "", tag_accent: item.tag_accent ?? "blue" } : EMPTY);
+    setError("");
   }
 
-  useEffect(() => {
-    void (async () => { await load(); })();
-  }, []);
-
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    setLoading(true);
-    if (editing) {
-      await adminFetch(`${API}/api/admin/evenements`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: editing, ...form }) });
-      setEditing(null);
-    } else {
-      await adminFetch(`${API}/api/admin/evenements`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(form) });
-    }
-    setForm(empty);
-    await load();
-    setLoading(false);
+  async function submit() {
+    const failure = editing === "new"
+      ? await save("POST", form, "Événement ajouté")
+      : await save("PUT", { id: editing, ...form }, "Événement mis à jour");
+    if (failure) setError(failure);
+    else setEditing(null);
   }
 
-  async function handleDelete(id: string) {
-    await adminFetch(`${API}/api/admin/evenements`, { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id }) });
-    await load();
-  }
+  const set = (key: keyof typeof EMPTY) => (e: { target: { value: string } }) => setForm({ ...form, [key]: e.target.value });
 
-  function startEdit(item: Evenement) {
-    setEditing(item.id);
-    setForm({ title: item.title, description: item.description, date: item.date, tag: item.tag, tag_accent: item.tag_accent });
-    scrollToEditForm("evenement-edit-form");
-  }
+  const row = (item: Evenement, isPast: boolean) => (
+    <li key={item.id} className="flex gap-5 px-6 py-5 sm:px-7">
+      <DateTile date={item.date} muted={isPast} />
+      <div className="flex min-w-0 flex-1 flex-col gap-2 lg:flex-row lg:items-center lg:justify-between lg:gap-8">
+        <div className="min-w-0">
+          <p className="break-words text-base font-semibold">{item.title}</p>
+          {item.description ? <p className="mt-0.5 line-clamp-2 max-w-[65ch] text-[15px] text-[var(--text-secondary)]">{item.description}</p> : null}
+          {item.tag ? <p className="mt-1.5 flex items-center gap-2 text-sm text-[var(--text-muted)]"><span className="size-2.5 rounded-full" style={{ backgroundColor: ACCENTS[item.tag_accent ?? "blue"] }} />{item.tag}</p> : null}
+        </div>
+        <RowActions subject={item.title} onEdit={() => openForm(item)} onDelete={() => setDeleting(item)} />
+      </div>
+    </li>
+  );
 
   return (
     <div className="animate-fade-in">
-      <h1 className="page-title">Événements</h1>
-      {canWrite && <div id="evenement-edit-form" className="content-card mb-6 scroll-mt-6">
-        <h2 className="font-semibold text-[var(--text-primary)] mb-3">{editing ? "Modifier l'événement" : "Nouvel événement"}</h2>
-        <form onSubmit={handleSubmit} className="grid grid-cols-2 gap-3">
-          <input value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="Titre" required className="bg-[var(--bg-input)] border border-[var(--border-subtle)] text-[var(--text-primary)] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[var(--accent-purple)] col-span-2 transition-colors" />
-          <input value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} placeholder="Description" className="bg-[var(--bg-input)] border border-[var(--border-subtle)] text-[var(--text-primary)] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[var(--accent-purple)] col-span-2 transition-colors" />
-          <input type="date" value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} required className="bg-[var(--bg-input)] border border-[var(--border-subtle)] text-[var(--text-primary)] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[var(--accent-purple)] transition-colors" />
-          <input value={form.tag} onChange={(e) => setForm({ ...form, tag: e.target.value })} placeholder="Tag (ex: Évangélisation)" className="bg-[var(--bg-input)] border border-[var(--border-subtle)] text-[var(--text-primary)] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[var(--accent-purple)] transition-colors" />
-          <select value={form.tag_accent} onChange={(e) => setForm({ ...form, tag_accent: e.target.value })} className="bg-[var(--bg-input)] border border-[var(--border-subtle)] text-[var(--text-primary)] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[var(--accent-purple)] transition-colors">
-            <option value="blue">Bleu</option>
-            <option value="red">Rouge</option>
-            <option value="navy">Navy</option>
-          </select>
-          <div className="flex gap-2 col-span-2">
-            <button type="submit" disabled={loading} className="bg-[var(--accent-purple)] text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-[var(--accent-hover)] transition-colors disabled:opacity-50">{editing ? "Mettre à jour" : "Ajouter"}</button>
-            {editing && <button type="button" onClick={() => { setEditing(null); setForm(empty); }} className="px-4 py-2 rounded-lg text-sm border border-[var(--border-subtle)] text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] transition-colors">Annuler</button>}
-          </div>
-        </form>
-      </div>}
-      <div className="content-card !p-0 divide-y divide-[var(--border-subtle)] overflow-hidden">
-        {items.length === 0 && <p className="text-sm text-[var(--text-muted)] p-5">Aucun événement.</p>}
-        {items.map((item) => (
-          <div key={item.id} className="flex items-center justify-between p-4 hover:bg-[var(--bg-surface-hover)] transition-colors">
-            <div>
-              <p className="text-sm font-medium text-[var(--text-primary)]">{item.title}</p>
-              <p className="text-xs text-[var(--text-secondary)]">{item.date} · {item.tag}</p>
-            </div>
-            <div className="flex gap-2">
-              {canWrite && <button onClick={() => startEdit(item)} className="text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors">Modifier</button>}
-              {canDeleteContent && <button onClick={() => handleDelete(item.id)} className="text-xs text-[#f87171] hover:text-[#fca5a5] transition-colors">Supprimer</button>}
-            </div>
-          </div>
-        ))}
-      </div>
+      <PageHeader title="Événements" description="Les rendez-vous datés, affichés sur l'accueil et la page Événements." action={canWrite ? <Button icon="add" onClick={() => openForm()}>Nouvel événement</Button> : null} />
+
+      <h2 className="mb-4 font-display text-2xl font-semibold">À venir</h2>
+      <ListCard items={upcoming} error={loadError} onRetry={() => void reload()} empty={<EmptyState icon="calendar" title="Aucun événement à venir">Ajoutez le prochain rendez-vous pour qu&apos;il apparaisse sur le site.</EmptyState>}>
+        {(list) => list.map((item) => row(item, false))}
+      </ListCard>
+
+      {past.length > 0 ? (
+        <>
+          <h2 className="mb-4 mt-10 font-display text-2xl font-semibold">Passés</h2>
+          <ListCard items={past} error="" onRetry={() => void reload()} empty={null}>{(list) => list.map((item) => row(item, true))}</ListCard>
+        </>
+      ) : null}
+
+      <FormPanel open={editing !== null} title={editing === "new" ? "Nouvel événement" : "Modifier l'événement"} submitLabel={editing === "new" ? "Ajouter" : "Enregistrer"} busy={busy} error={error} onSubmit={() => void submit()} onClose={() => setEditing(null)}>
+        <Input label="Titre" value={form.title} onChange={set("title")} required maxLength={300} />
+        <Input label="Date" type="date" value={form.date} onChange={set("date")} required />
+        <Textarea label="Description" hint="Le lieu et l'heure, par exemple : Temple principal · 10h00" value={form.description} onChange={set("description")} rows={3} maxLength={5000} />
+        <Input label="Catégorie" hint="Ex : Évangélisation, Mariage, Jeunesse" value={form.tag} onChange={set("tag")} maxLength={100} />
+        <Select label="Couleur de la catégorie" value={form.tag_accent} onChange={set("tag_accent")}>
+          <option value="blue">Bleu</option>
+          <option value="red">Rouge</option>
+          <option value="navy">Bleu nuit</option>
+        </Select>
+      </FormPanel>
+
+      <ConfirmDialog open={deleting !== null} title="Supprimer cet événement ?" busy={busy} onClose={() => setDeleting(null)} onConfirm={async () => { if (deleting) await remove({ id: deleting.id }, "Événement supprimé"); setDeleting(null); }}>
+        <p>« {deleting?.title} » disparaîtra du site et ne pourra pas être récupéré.</p>
+      </ConfirmDialog>
     </div>
   );
 }

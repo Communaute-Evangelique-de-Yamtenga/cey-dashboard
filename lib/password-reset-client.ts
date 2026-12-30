@@ -1,4 +1,4 @@
-const DEFAULT_TIMEOUT_MS = 15000;
+const DEFAULT_TIMEOUT_MS = 30000;
 
 export function getWebsiteApiBase() {
   return process.env.NEXT_PUBLIC_CEY_WEBSITE_URL ?? "http://localhost:3000";

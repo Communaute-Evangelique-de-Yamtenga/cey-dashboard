@@ -80,28 +80,28 @@ export default function LocalisationPage() {
         <h2 className="font-semibold text-[var(--text-primary)] mb-4">{editing ? "Modifier" : "Ajouter une localisation"}</h2>
         <form onSubmit={handleSubmit} className="grid grid-cols-2 gap-3">
           <div>
-            <label className="block text-xs text-[var(--text-secondary)] mb-1">Nom (ex: Temple principal, Annexe Karpala)</label>
+            <label className="block text-sm text-[var(--text-secondary)] mb-1">Nom (ex: Temple principal, Annexe Karpala)</label>
             <input value={form.label} onChange={(e) => setForm({ ...form, label: e.target.value })} placeholder="Ex: Temple principal" required className="w-full bg-[var(--bg-input)] border border-[var(--border-subtle)] text-[var(--text-primary)] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[var(--accent-purple)] transition-colors" />
           </div>
           <div>
-            <label className="block text-xs text-[var(--text-secondary)] mb-1">Type</label>
+            <label className="block text-sm text-[var(--text-secondary)] mb-1">Type</label>
             <select value={form.type} onChange={(e) => setForm({ ...form, type: e.target.value as "principal" | "annexe" })} className="w-full bg-[var(--bg-input)] border border-[var(--border-subtle)] text-[var(--text-primary)] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[var(--accent-purple)] transition-colors">
               <option value="principal">Temple principal</option>
               <option value="annexe">Annexe</option>
             </select>
           </div>
           <div className="col-span-2">
-            <label className="block text-xs text-[var(--text-secondary)] mb-1">Adresse (ex: Quartier Yamtenga — Ouagadougou)</label>
+            <label className="block text-sm text-[var(--text-secondary)] mb-1">Adresse (ex: Quartier Yamtenga — Ouagadougou)</label>
             <input value={form.adresse} onChange={(e) => setForm({ ...form, adresse: e.target.value })} placeholder="Ex: Quartier Yamtenga — Ouagadougou" className="w-full bg-[var(--bg-input)] border border-[var(--border-subtle)] text-[var(--text-primary)] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[var(--accent-purple)] transition-colors" />
           </div>
           <div className="col-span-2">
-            <label className="block text-xs text-[var(--text-secondary)] mb-1">URL iframe Google Maps — copiez le lien depuis Google Maps &gt; Partager &gt; Intégrer une carte</label>
+            <label className="block text-sm text-[var(--text-secondary)] mb-1">URL iframe Google Maps — copiez le lien depuis Google Maps &gt; Partager &gt; Intégrer une carte</label>
             <textarea value={form.iframe_url} onChange={(e) => setForm({ ...form, iframe_url: e.target.value })} placeholder="https://www.google.com/maps/embed?pb=..." required rows={2} className="w-full bg-[var(--bg-input)] border border-[var(--border-subtle)] text-[var(--text-primary)] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[var(--accent-purple)] resize-none transition-colors" />
-            {error && <p className="text-sm text-[#f87171] mt-1">{error}</p>}
+            {error && <p className="text-sm text-[var(--danger)] mt-1">{error}</p>}
           </div>
           {isAllowedMapUrl(form.iframe_url) && (
             <div className="col-span-2">
-              <p className="text-xs text-[var(--text-secondary)] mb-1">Aperçu</p>
+              <p className="text-sm text-[var(--text-secondary)] mb-1">Aperçu</p>
               <iframe src={form.iframe_url} title="Aperçu Google Maps" sandbox="allow-scripts allow-same-origin" referrerPolicy="no-referrer" className="w-full h-40 rounded-lg border-0" loading="lazy" />
             </div>
           )}
@@ -118,11 +118,11 @@ export default function LocalisationPage() {
           <div className="flex items-center justify-between mb-3">
             <div>
               <h2 className="font-semibold text-[var(--text-primary)]">{principal.label}</h2>
-              {principal.adresse && <p className="text-xs text-[var(--text-secondary)]">{principal.adresse}</p>}
+              {principal.adresse && <p className="text-sm text-[var(--text-secondary)]">{principal.adresse}</p>}
             </div>
             <div className="flex gap-2">
-              {canWrite && <button onClick={() => startEdit(principal)} className="text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors">Modifier</button>}
-              {canDeleteContent && <button onClick={() => handleDelete(principal.id)} className="text-xs text-[#f87171] hover:text-[#fca5a5] transition-colors">Supprimer</button>}
+              {canWrite && <button onClick={() => startEdit(principal)} className="text-sm text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors">Modifier</button>}
+              {canDeleteContent && <button onClick={() => handleDelete(principal.id)} className="text-sm text-[var(--danger)] hover:text-[var(--danger-hover)] transition-colors">Supprimer</button>}
             </div>
           </div>
           <iframe src={principal.iframe_url} title={principal.label} sandbox="allow-scripts allow-same-origin" referrerPolicy="no-referrer" className="w-full h-52 rounded-lg border-0" loading="lazy" />
@@ -139,11 +139,11 @@ export default function LocalisationPage() {
                 <div className="flex items-center justify-between mb-2">
                   <div>
                     <p className="text-sm font-medium text-[var(--text-primary)]">{a.label}</p>
-                    {a.adresse && <p className="text-xs text-[var(--text-secondary)]">{a.adresse}</p>}
+                    {a.adresse && <p className="text-sm text-[var(--text-secondary)]">{a.adresse}</p>}
                   </div>
                   <div className="flex gap-2">
-                    {canWrite && <button onClick={() => startEdit(a)} className="text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors">Modifier</button>}
-                    {canDeleteContent && <button onClick={() => handleDelete(a.id)} className="text-xs text-[#f87171] hover:text-[#fca5a5] transition-colors">Supprimer</button>}
+                    {canWrite && <button onClick={() => startEdit(a)} className="text-sm text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors">Modifier</button>}
+                    {canDeleteContent && <button onClick={() => handleDelete(a.id)} className="text-sm text-[var(--danger)] hover:text-[var(--danger-hover)] transition-colors">Supprimer</button>}
                   </div>
                 </div>
                 <iframe src={a.iframe_url} title={a.label} sandbox="allow-scripts allow-same-origin" referrerPolicy="no-referrer" className="w-full h-32 rounded-lg border-0" loading="lazy" />

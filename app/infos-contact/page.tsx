@@ -37,27 +37,27 @@ export default function InfosContactPage() {
       <div className="content-card">
         <form onSubmit={handleSave} className="space-y-4">
           <div>
-            <label className="block text-xs text-[var(--text-secondary)] mb-1">Adresse — affichée sur la page Contact</label>
+            <label className="block text-sm text-[var(--text-secondary)] mb-1">Adresse — affichée sur la page Contact</label>
             <input value={form.adresse} onChange={(e) => setForm({ ...form, adresse: e.target.value })} placeholder="Ex: Temple principal — quartier Yamtenga, Ouagadougou" readOnly={!canWrite} className="w-full bg-[var(--bg-input)] border border-[var(--border-subtle)] text-[var(--text-primary)] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[var(--accent-purple)] transition-colors" />
           </div>
           <div>
-            <label className="block text-xs text-[var(--text-secondary)] mb-1">Téléphone</label>
+            <label className="block text-sm text-[var(--text-secondary)] mb-1">Téléphone</label>
             <input value={form.telephone} onChange={(e) => setForm({ ...form, telephone: e.target.value })} placeholder="Ex: +226 XX XX XX XX" className="w-full bg-[var(--bg-input)] border border-[var(--border-subtle)] text-[var(--text-primary)] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[var(--accent-purple)] transition-colors" />
           </div>
           <div>
-            <label className="block text-xs text-[var(--text-secondary)] mb-1">Horaires d'accueil — affichés sur la page Contact</label>
+            <label className="block text-sm text-[var(--text-secondary)] mb-1">Horaires d'accueil — affichés sur la page Contact</label>
             <textarea value={form.horaires} onChange={(e) => setForm({ ...form, horaires: e.target.value })} placeholder="Ex: Dimanche 8h30 · Mercredi 18h30&#10;Secrétariat : en semaine, sur rendez-vous" rows={3} className="w-full bg-[var(--bg-input)] border border-[var(--border-subtle)] text-[var(--text-primary)] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[var(--accent-purple)] resize-none transition-colors" />
           </div>
           <div>
-            <label className="block text-xs text-[var(--text-secondary)] mb-1">Lien Facebook</label>
+            <label className="block text-sm text-[var(--text-secondary)] mb-1">Lien Facebook</label>
             <input value={form.facebook} onChange={(e) => setForm({ ...form, facebook: e.target.value })} placeholder="https://www.facebook.com/..." className="w-full bg-[var(--bg-input)] border border-[var(--border-subtle)] text-[var(--text-primary)] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[var(--accent-purple)] transition-colors" />
           </div>
           <div>
-            <label className="block text-xs text-[var(--text-secondary)] mb-1">Lien YouTube</label>
+            <label className="block text-sm text-[var(--text-secondary)] mb-1">Lien YouTube</label>
             <input value={form.youtube} onChange={(e) => setForm({ ...form, youtube: e.target.value })} placeholder="https://www.youtube.com/..." className="w-full bg-[var(--bg-input)] border border-[var(--border-subtle)] text-[var(--text-primary)] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[var(--accent-purple)] transition-colors" />
           </div>
           <div>
-            <label className="block text-xs text-[var(--text-secondary)] mb-1">Lien TikTok</label>
+            <label className="block text-sm text-[var(--text-secondary)] mb-1">Lien TikTok</label>
             <input value={form.tiktok} onChange={(e) => setForm({ ...form, tiktok: e.target.value })} placeholder="https://www.tiktok.com/..." className="w-full bg-[var(--bg-input)] border border-[var(--border-subtle)] text-[var(--text-primary)] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[var(--accent-purple)] transition-colors" />
           </div>
           {canWrite && (

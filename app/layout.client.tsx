@@ -6,6 +6,14 @@ import { createClient } from "@/lib/supabase/client";
 import type { Session } from "@supabase/supabase-js";
 import { adminFetch } from "@/lib/api";
 import { AccessProvider, useAccess } from "@/lib/access";
+import { applyAccentColor } from "@/lib/accent";
+import { nav } from "@/components/shell/nav";
+import { Sidebar } from "@/components/shell/Sidebar";
+import { Button } from "@/components/ui/Button";
+import { Dialog } from "@/components/ui/Dialog";
+import { FormError, Input } from "@/components/ui/Field";
+import { Icon } from "@/components/ui/Icon";
+import { ToastProvider, useToast } from "@/components/ui/Toast";
 
 const SAVED_SESSIONS_KEY = "cey-admin-saved-sessions";
 const SESSION_MAX_AGE = 7 * 24 * 60 * 60 * 1000;
@@ -13,20 +21,6 @@ const SESSION_MAX_AGE = 7 * 24 * 60 * 60 * 1000;
 type SavedSession = { email: string; expiresAt: number };
 type ContactMessage = { lu: boolean };
 
-const nav = [
-  { href: "/", label: "Tableau de bord", icon: "/icones/tableau_de_bord.png", keywords: ["accueil", "home", "dashboard", "statistiques", "résumé"] },
-  { href: "/annonces", label: "Annonces", icon: "/icones/annonces.png", keywords: ["publier", "publication", "news", "nouvelles", "communiqués", "actualités"] },
-  { href: "/evenements", label: "Événements", icon: "/icones/évènement.png", keywords: ["calendrier", "event", "date", "réunion", "rencontre", "culte", "programme"] },
-  { href: "/pasteurs", label: "Pasteurs", icon: "/icones/pasteurs.png", keywords: ["clergé", "responsable", "leader", "dirigeants", "équipe", "serviteurs", "ministres"] },
-  { href: "/messages", label: "Messages", icon: "/icones/message.png", keywords: ["contact", "email", "courrier", "boîte de réception", "requêtes", "messages reçus"] },
-  { href: "/infos-contact", label: "Infos contact", icon: "/icones/info_contact.png", keywords: ["téléphone", "adresse", "horaires", "mail", "contactez-nous", "coordonnées"] },
-  { href: "/localisation", label: "Localisation", icon: "/icones/localisation.png", keywords: ["carte", "map", "adresse", "lieu", "gps", "itinéraire", "position", "annexe", "principale", "paroisse", "chapelle"] },
-  { href: "/structures", label: "Structures", icon: "/icones/structures.png", keywords: ["département", "organisation", "groupe", "ministères", "départements", "groupes", "jeunesse", "femmes", "hommes", "asc", "jad", "denad", "mehb"] },
-  { href: "/hero-image", label: "Image à la une", icon: "/icones/image_a_la_une.png", keywords: ["bannière", "photo", "header", "accueil image", "couverture", "carrousel", "slider"] },
-  { href: "/construction", label: "Construction", icon: "/icones/construction.png", keywords: ["chantier", "travaux", "bâtiment", "temple", "projet", "futur", "évolution", "photos chantier"] },
-  { href: "/programme", label: "Programme", icon: "/icones/programme.png", keywords: ["planning", "horaire", "semaine", "activités", "agenda", "récurrent"] },
-  { href: "/utilisateurs", label: "Utilisateurs", icon: "/icones/utilisateurs.png", keywords: ["admin", "compte", "rôle", "gestion", "administrateurs", "membres", "accès", "sécurité", "mot de passe"] },
-];
 
 export default function ClientLayout({ children, nonce }: { children: React.ReactNode; nonce: string }) {
   const pathname = usePathname();
@@ -37,7 +31,9 @@ export default function ClientLayout({ children, nonce }: { children: React.Reac
 
   return (
     <AccessProvider>
-      <AppShell nonce={nonce}>{children}</AppShell>
+      <ToastProvider>
+        <AppShell nonce={nonce}>{children}</AppShell>
+      </ToastProvider>
     </AccessProvider>
   );
 }
@@ -47,6 +43,8 @@ function AppShell({ children, nonce }: { children: React.ReactNode; nonce: strin
   const searchParams = useSearchParams();
   const router = useRouter();
   const access = useAccess();
+  const toast = useToast();
+  const [menuOpen, setMenuOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [searchFocused, setSearchFocused] = useState(false);
   const [selectedIndex, setSelectedIndex] = useState(0);
@@ -120,20 +118,6 @@ function AppShell({ children, nonce }: { children: React.ReactNode; nonce: strin
     return () => window.removeEventListener("message-read", handleMessageRead);
   }, []);
 
-  function applyAccentColor(colorName: string) {
-    const colors: Record<string, { main: string; light: string; glow: string }> = {
-      purple: { main: "#7c3aed", light: "#a78bfa", glow: "rgba(124, 58, 237, 0.25)" },
-      blue: { main: "#3b82f6", light: "#93c5fd", glow: "rgba(59, 130, 246, 0.25)" },
-      green: { main: "#22c55e", light: "#86efac", glow: "rgba(34, 197, 94, 0.25)" },
-      orange: { main: "#f97316", light: "#fdba74", glow: "rgba(249, 115, 22, 0.25)" },
-      pink: { main: "#ec4899", light: "#f9a8d4", glow: "rgba(236, 72, 153, 0.25)" },
-    };
-    const c = colors[colorName] || colors.purple;
-    document.documentElement.style.setProperty("--accent-purple", c.main);
-    document.documentElement.style.setProperty("--accent-purple-light", c.light);
-    document.documentElement.style.setProperty("--accent-purple-glow", c.glow);
-  }
-
   useEffect(() => {
     async function fetchUser() {
       const supabase = createClient();
@@ -176,7 +160,7 @@ function AppShell({ children, nonce }: { children: React.ReactNode; nonce: strin
       const { error } = await supabase.auth.updateUser({ data: { display_name: newNameInput.trim() } });
       if (error) throw error;
       setUserName(newNameInput.trim()); setShowNameModal(false);
-    } catch (e) { console.error("Error saving username:", e); alert("Erreur lors de l'enregistrement du nom."); }
+    } catch (e) { console.error("Error saving username:", e); toast("Le nom n'a pas pu être enregistré. Réessayez.", "error"); }
     finally { setIsSavingName(false); }
   }
 
@@ -254,170 +238,142 @@ function AppShell({ children, nonce }: { children: React.ReactNode; nonce: strin
     setAccountMode("switch"); setAccountEmail(saved.email); setAccountPassword(""); setAccountError(""); setShowAddAccountModal(true);
   }
 
+  const menuItem = "flex min-h-11 w-full items-center gap-3 rounded-2xl px-3 text-left text-[15px] font-medium hover:bg-[var(--bg-surface-hover)]";
+  const initial = userName.trim().charAt(0).toUpperCase() || "A";
+
   return (
     <>
-      <div className="layout-shell">
-        <aside className="sidebar">
-          <div className="sidebar-header">
-            <img src="/icones/CEY.jpg" alt="Logo CEY" className="sidebar-logo w-12 h-12 rounded-full object-cover p-0" />
-            <span className="sidebar-title">CEY Admin</span>
-          </div>
-          <nav className="sidebar-nav">
-            {visibleNav.map((item) => (
-              <Link key={item.href} href={item.href} className={`sidebar-link ${pathname === item.href ? "active" : ""}`}>
-                <span className="sidebar-link-icon flex items-center justify-center"><img src={item.icon} alt="" className="w-9 h-9 object-contain" /></span>
-                <span>{item.label}</span>
-              </Link>
-            ))}
-          </nav>
-          <div className="sidebar-footer">
-            <button onClick={handleLogout} className="sidebar-logout">
-              <span className="sidebar-link-icon flex items-center justify-center"><img src="/icones/déconnexion.png" alt="" className="w-9 h-9 object-contain" /></span>
-              <span>Déconnexion</span>
-            </button>
-          </div>
-        </aside>
+      <div className="flex h-dvh overflow-hidden">
+        <Sidebar
+          items={visibleNav}
+          pathname={pathname}
+          unread={showBadge ? unreadCount : 0}
+          open={menuOpen}
+          onClose={() => setMenuOpen(false)}
+          onLogout={handleLogout}
+        />
+
         <div className="main-content">
-          <header className="topbar">
-            <div className="topbar-search" ref={searchRef}>
-              <span className="topbar-search-icon flex items-center justify-center"><img src="/icones/recherche.png" alt="" className="w-5 h-5 object-contain opacity-50" /></span>
-              <input ref={inputRef} type="text" placeholder="Rechercher une page… (Ctrl+K)" value={searchQuery}
+          <header className="sticky top-0 z-30 flex h-18 items-center gap-3 border-b border-[var(--border-subtle)] bg-white px-4 sm:px-6 lg:px-12">
+            <button type="button" onClick={() => setMenuOpen(true)} aria-label="Ouvrir le menu" className="flex h-11 w-11 flex-none items-center justify-center rounded-full bg-[var(--brand)] text-white lg:hidden">
+              <Icon name="menu" />
+            </button>
+
+            <div className="relative min-w-0 max-w-[420px] flex-1" ref={searchRef}>
+              <Icon name="search" size={19} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
+              <input
+                ref={inputRef}
+                type="search"
+                role="combobox"
+                aria-label="Rechercher une page"
+                aria-expanded={showResults}
+                aria-controls="search-results"
+                placeholder="Rechercher une page"
+                value={searchQuery}
                 onChange={(e) => { setSearchQuery(e.target.value); setSelectedIndex(0); }}
-                onFocus={() => setSearchFocused(true)} onKeyDown={handleSearchKeyDown} />
-              {!searchFocused && <span className="search-shortcut-badge">Ctrl+K</span>}
+                onFocus={() => setSearchFocused(true)}
+                onKeyDown={handleSearchKeyDown}
+                className="h-11 w-full rounded-full bg-[var(--bg-body)] pl-11 pr-4 text-[15px] placeholder:text-[var(--text-muted)]"
+              />
+              {!searchFocused && !searchQuery ? <kbd className="pointer-events-none absolute right-4 top-1/2 hidden -translate-y-1/2 font-sans text-[13px] text-[var(--text-muted)] md:block">Ctrl K</kbd> : null}
               {showResults && (
-                <div className="search-dropdown">
+                <div id="search-results" role="listbox" className="absolute inset-x-0 top-full mt-2 animate-fade-in rounded-3xl bg-white p-2 shadow-[0_24px_60px_-12px_rgba(17,20,61,0.3)] max-sm:-left-14 max-sm:-right-14">
                   {filteredNav.length === 0 ? (
-                    <div className="search-no-results">
-                      <span className="text-[var(--text-muted)]">Aucun résultat pour</span>
-                      <span className="text-[var(--accent-purple-light)] font-medium ml-1">&quot;{searchQuery}&quot;</span>
-                    </div>
-                  ) : (
-                    <>
-                      <div className="search-results-header"><span>Pages</span><span className="search-results-count">{filteredNav.length} résultat{filteredNav.length > 1 ? "s" : ""}</span></div>
-                      {filteredNav.map((item, index) => (
-                        <button key={item.href} className={`search-result-item ${index === selectedIndex ? "selected" : ""}`}
-                          onClick={() => navigateToResult(item.href)} onMouseEnter={() => setSelectedIndex(index)}>
-                          <div className="search-result-icon"><img src={item.icon} alt="" className="w-5 h-5 object-contain" /></div>
-                          <div className="search-result-text"><span className="search-result-label">{item.label}</span><span className="search-result-path">{item.href}</span></div>
-                          {index === selectedIndex && <span className="search-result-enter">Entrée ↵</span>}
-                        </button>
-                      ))}
-                    </>
-                  )}
+                    <p className="px-4 py-5 text-[15px] text-[var(--text-secondary)]">Aucune page pour « {searchQuery} »</p>
+                  ) : filteredNav.map((item, index) => (
+                    <button
+                      key={item.href}
+                      type="button"
+                      role="option"
+                      aria-selected={index === selectedIndex}
+                      onClick={() => navigateToResult(item.href)}
+                      onMouseEnter={() => setSelectedIndex(index)}
+                      className={`flex min-h-12 w-full items-center gap-3 rounded-2xl px-4 text-left text-[15px] font-medium ${index === selectedIndex ? "bg-[var(--bg-surface-hover)]" : ""}`}
+                    >
+                      <Icon name={item.icon} size={21} className="text-[var(--accent-purple)]" />
+                      {item.label}
+                    </button>
+                  ))}
                 </div>
               )}
             </div>
-            <div className="topbar-right">
-              <button className="topbar-notification" title="Notifications" onClick={() => router.push("/messages")}>
-                <div className="relative inline-flex">
-                  <img src="/icones/notification.png" alt="Notifications" className="w-8 h-8 object-contain" />
-                  {showBadge && unreadCount > 0 && (
-                    <span className="absolute -top-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full bg-red-500 text-[10px] font-bold text-white shadow-sm ring-2 ring-[var(--bg-surface)]">
-                      {unreadCount > 99 ? "99+" : unreadCount}
-                    </span>
-                  )}
-                </div>
-              </button>
-              <div className="topbar-user-container relative" ref={userMenuRef}>
-                <button className="topbar-user flex items-center gap-2 cursor-pointer border-none bg-transparent" onClick={() => setUserMenuOpen(!userMenuOpen)}>
-                  <img src="/icones/utilisateur.png" alt="" className="w-8 h-8 object-contain" />
-                  <span className="topbar-user-name">{userName}</span>
-                  <span className={`topbar-user-chevron transition-transform duration-200 ${userMenuOpen ? "rotate-180" : "rotate-0"}`}>▾</span>
+
+            <div className="ml-auto flex flex-none items-center gap-2">
+              <Link href="/messages" aria-label={unreadCount > 0 ? `Messages : ${unreadCount} non lu${unreadCount > 1 ? "s" : ""}` : "Messages"} className="relative flex h-11 w-11 items-center justify-center rounded-full text-[var(--text-secondary)] hover:bg-[var(--bg-surface-hover)] hover:text-[var(--text-primary)]">
+                <Icon name="bell" size={23} />
+                {showBadge && unreadCount > 0 && (
+                  <span className="absolute right-0.5 top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-[var(--danger)] px-1 text-[11px] font-bold text-white ring-2 ring-white">
+                    {unreadCount > 99 ? "99+" : unreadCount}
+                  </span>
+                )}
+              </Link>
+
+              <div className="relative" ref={userMenuRef} onKeyDown={(e) => { if (e.key === "Escape") setUserMenuOpen(false); }}>
+                <button type="button" aria-expanded={userMenuOpen} aria-label={`Compte de ${userName}`} onClick={() => setUserMenuOpen(!userMenuOpen)} className="flex min-h-11 items-center gap-2.5 rounded-full py-1 pl-1 pr-1 hover:bg-[var(--bg-surface-hover)] md:pr-3">
+                  <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[var(--accent-purple)] font-display text-base font-semibold text-white">{initial}</span>
+                  <span className="hidden max-w-[160px] truncate text-[15px] font-medium md:block">{userName}</span>
+                  <Icon name="chevron" size={16} className={`hidden transition-transform md:block ${userMenuOpen ? "rotate-180" : ""}`} />
                 </button>
                 {userMenuOpen && (
-                  <div className="absolute right-0 top-full mt-2 w-56 bg-[var(--bg-surface)] border border-[var(--border-medium)] rounded-xl shadow-xl overflow-hidden z-50 animate-fade-in backdrop-blur-xl">
-                    <div className="p-4 border-b border-[var(--border-subtle)] bg-[var(--bg-card)]">
-                      <p className="text-sm font-semibold text-[var(--text-primary)]">{userName}</p>
-                      <p className="text-xs text-[var(--text-muted)] truncate mt-0.5">{userEmail || "admin@cey.com"}</p>
-                      <p className="text-[11px] text-[var(--text-secondary)] mt-1">{access.label}</p>
+                  <div className="absolute right-0 top-full z-50 mt-2 w-[290px] animate-fade-in rounded-3xl bg-white p-2.5 shadow-[0_24px_60px_-12px_rgba(17,20,61,0.3)]">
+                    <div className="border-b border-[var(--border-subtle)] px-3 pb-4 pt-2">
+                      <p className="font-display text-lg font-semibold">{userName}</p>
+                      <p className="truncate text-sm text-[var(--text-secondary)]">{userEmail}</p>
+                      <p className="mt-2 inline-block rounded-full bg-[var(--bg-surface-hover)] px-3 py-1 text-[13px] font-medium text-[var(--accent-purple)]">{access.label}</p>
                     </div>
-                    <div className="p-2">
+                    <div className="pt-2">
                       {savedSessions.filter((saved) => saved.email !== userEmail).map((saved) => (
-                        <button key={saved.email} onClick={() => { setUserMenuOpen(false); void handleSwitchAccount(saved); }}
-                          className="w-full flex items-center gap-3 px-3 py-2.5 text-sm text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] rounded-lg transition-colors cursor-pointer border-none bg-transparent text-left">
-                          <img src="/icones/utilisateur.png" alt="" className="w-5 h-5 object-contain" />
-                          <span className="truncate">{saved.email}</span>
+                        <button key={saved.email} type="button" onClick={() => { setUserMenuOpen(false); void handleSwitchAccount(saved); }} className={menuItem}>
+                          <Icon name="user" /><span className="truncate">{saved.email}</span>
                         </button>
                       ))}
-                      <button onClick={() => { setUserMenuOpen(false); setAccountMode("add"); setAccountEmail(""); setAccountPassword(""); setAccountError(""); setShowAddAccountModal(true); }}
-                        className="w-full flex items-center gap-3 px-3 py-2.5 text-sm text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] rounded-lg transition-colors cursor-pointer border-none bg-transparent text-left font-medium">
-                        <span className="w-5 h-5 flex items-center justify-center text-lg leading-none">+</span>
-                        <span>Ajouter un compte</span>
+                      <button type="button" onClick={() => { setUserMenuOpen(false); setAccountMode("add"); setAccountEmail(""); setAccountPassword(""); setAccountError(""); setShowAddAccountModal(true); }} className={menuItem}>
+                        <Icon name="userAdd" />Ajouter un compte
                       </button>
-                      <button onClick={handleLogout} className="w-full flex items-center gap-3 px-3 py-2.5 text-sm text-red-500 hover:bg-red-500/10 rounded-lg transition-colors cursor-pointer border-none bg-transparent text-left font-medium">
-                        <img src="/icones/déconnexion.png" alt="" className="w-5 h-5 object-contain" />
-                        <span>Se déconnecter</span>
-                      </button>
+                      <Link href="/parametres" onClick={() => setUserMenuOpen(false)} className={menuItem}><Icon name="settings" />Paramètres</Link>
+                      <button type="button" onClick={handleLogout} className={`${menuItem} text-[var(--danger)]`}><Icon name="logout" />Se déconnecter</button>
                     </div>
                   </div>
                 )}
               </div>
-              <button className="topbar-settings" title="Paramètres" onClick={() => pathname === "/parametres" ? router.back() : router.push("/parametres")}>
-                <img src="/icones/parametre.png" alt="Paramètres" className="w-8 h-8 object-contain" />
-              </button>
             </div>
           </header>
-          <div className="main-content-inner">
-            {access.ready && access.role === "lecteur" && <p className="text-xs text-[var(--text-muted)] mb-4">Mode lecture : vous pouvez consulter le contenu, sans le modifier.</p>}
-            {access.ready && access.role === "editeur" && <p className="text-xs text-[var(--text-muted)] mb-4">Mode éditeur : vous pouvez écrire et mettre à jour, sans supprimer ni gérer les comptes.</p>}
+
+          <main className="main-content-inner">
+            {access.ready && (access.role === "lecteur" || access.role === "editeur") && (
+              <p className="mb-7 flex items-center gap-3 rounded-2xl bg-[var(--bg-surface-hover)] px-5 py-3.5 text-[15px] text-[var(--text-secondary)]">
+                <Icon name="shield" size={21} className="text-[var(--accent-purple)]" />
+                {access.role === "lecteur"
+                  ? "Mode lecture : vous pouvez consulter le contenu, sans le modifier."
+                  : "Mode éditeur : vous pouvez écrire et mettre à jour, sans supprimer ni gérer les comptes."}
+              </p>
+            )}
             {children}
-          </div>
+          </main>
         </div>
       </div>
 
-      {showNameModal && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-md">
-          <div className="bg-[var(--bg-surface)] p-8 rounded-2xl shadow-2xl max-w-sm w-full border border-[var(--border-medium)]">
-            <h3 className="text-xl font-bold text-[var(--text-primary)] mb-2">Bienvenue !</h3>
-            <p className="text-sm text-[var(--text-muted)] mb-6">Veuillez choisir un nom d&apos;utilisateur qui sera affiché sur votre profil d&apos;administration.</p>
-            <div className="mb-6">
-              <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-2 uppercase tracking-wider">Nom d&apos;utilisateur</label>
-              <input type="text" value={newNameInput} onChange={(e) => setNewNameInput(e.target.value)} placeholder="Ex: Pasteur Jean..."
-                className="w-full px-4 py-3 rounded-xl bg-[var(--bg-input)] border border-[var(--border-subtle)] text-[var(--text-primary)] focus:outline-none focus:border-[var(--accent-purple)] transition-colors"
-                autoFocus onKeyDown={(e) => e.key === "Enter" && handleSaveName()} />
-            </div>
-            <button onClick={handleSaveName} disabled={isSavingName || !newNameInput.trim()}
-              className="w-full bg-[var(--accent-purple)] hover:bg-[var(--accent-hover)] text-[#111] font-semibold py-3 rounded-xl transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
-              {isSavingName ? "Enregistrement..." : "Enregistrer et continuer"}
-            </button>
-          </div>
-        </div>
-      )}
+      <Dialog open={showNameModal} title="Bienvenue !" onClose={() => setShowNameModal(false)} dismissible={false}>
+        <p className="mb-6 text-[15px] leading-relaxed text-[var(--text-secondary)]">Choisissez le nom qui sera affiché sur votre profil d&apos;administration.</p>
+        <Input label="Nom d'utilisateur" value={newNameInput} onChange={(e) => setNewNameInput(e.target.value)} placeholder="Ex : Pasteur Jean" autoFocus onKeyDown={(e) => { if (e.key === "Enter") void handleSaveName(); }} />
+        <Button onClick={handleSaveName} busy={isSavingName} disabled={!newNameInput.trim()} className="mt-6 w-full">{isSavingName ? "Enregistrement…" : "Enregistrer et continuer"}</Button>
+      </Dialog>
 
-      {showAddAccountModal && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-md">
-          <div className="bg-[var(--bg-surface)] p-8 rounded-2xl shadow-2xl max-w-sm w-full border border-[var(--border-medium)]">
-            <h3 className="text-xl font-bold text-[var(--text-primary)] mb-2">{accountMode === "switch" ? "Changer de compte" : "Ajouter un compte"}</h3>
-            <p className="text-sm text-[var(--text-muted)] mb-6">{accountMode === "switch" ? "Confirmez le mot de passe de ce compte pour continuer." : "Connectez-vous avec l'email et le mot de passe d'un compte existant."}</p>
-            <form onSubmit={handleAddAccount} className="space-y-4">
-              <div>
-                <label className="block text-sm font-medium text-[var(--text-secondary)] mb-1.5">Email</label>
-                <input type="email" value={accountEmail} onChange={(e) => setAccountEmail(e.target.value)} required readOnly={accountMode === "switch"} autoComplete="email"
-                  className="w-full bg-[var(--bg-input)] border border-[var(--border-subtle)] text-[var(--text-primary)] rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-[var(--accent-purple)]" />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-[var(--text-secondary)] mb-1.5">Mot de passe</label>
-                <input type="password" value={accountPassword} onChange={(e) => setAccountPassword(e.target.value)} required autoComplete="current-password"
-                  className="w-full bg-[var(--bg-input)] border border-[var(--border-subtle)] text-[var(--text-primary)] rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-[var(--accent-purple)]" />
-              </div>
-              {accountError && <p className="text-sm text-[#f87171] bg-[#f87171]/10 px-3 py-2 rounded-lg">{accountError}</p>}
-              <div className="flex gap-3 pt-2">
-                <button type="button" onClick={() => setShowAddAccountModal(false)}
-                  className="flex-1 border border-[var(--border-subtle)] text-[var(--text-secondary)] rounded-xl py-2.5 text-sm font-medium hover:bg-[var(--bg-surface-hover)] transition-colors">Annuler</button>
-                <button type="submit" disabled={isSigningInAccount || !accountEmail.trim() || !accountPassword}
-                  className="flex-1 bg-[var(--accent-purple)] text-white rounded-xl py-2.5 text-sm font-semibold hover:bg-[var(--accent-hover)] transition-colors disabled:opacity-50">
-                  {isSigningInAccount ? "Connexion..." : accountMode === "switch" ? "Changer de compte" : "Se connecter"}
-                </button>
-              </div>
-              {accountMode === "switch" && (
-                <button type="button" onClick={() => { setShowAddAccountModal(false); sessionStorage.setItem("cey-password-reset-email", accountEmail.trim().toLowerCase()); sessionStorage.setItem("cey-password-reset-return", "switch"); window.location.href = "/login?reset=1&return=switch"; }}
-                  className="w-full text-center text-sm text-[var(--accent-purple-light)] hover:underline">Mot de passe oublié ?</button>
-              )}
-            </form>
-          </div>
-        </div>
-      )}
+      <Dialog open={showAddAccountModal} title={accountMode === "switch" ? "Changer de compte" : "Ajouter un compte"} onClose={() => setShowAddAccountModal(false)}>
+        <p className="mb-6 text-[15px] leading-relaxed text-[var(--text-secondary)]">{accountMode === "switch" ? "Confirmez le mot de passe de ce compte pour continuer." : "Connectez-vous avec l'e-mail et le mot de passe d'un compte existant."}</p>
+        <form onSubmit={handleAddAccount} className="space-y-5">
+          <Input label="E-mail" type="email" value={accountEmail} onChange={(e) => setAccountEmail(e.target.value)} required readOnly={accountMode === "switch"} autoComplete="email" />
+          <Input label="Mot de passe" type="password" value={accountPassword} onChange={(e) => setAccountPassword(e.target.value)} required autoComplete="current-password" />
+          <FormError>{accountError}</FormError>
+          <Button type="submit" busy={isSigningInAccount} disabled={!accountEmail.trim() || !accountPassword} className="w-full">
+            {isSigningInAccount ? "Connexion…" : accountMode === "switch" ? "Changer de compte" : "Se connecter"}
+          </Button>
+          {accountMode === "switch" && (
+            <button type="button" onClick={() => { setShowAddAccountModal(false); sessionStorage.setItem("cey-password-reset-email", accountEmail.trim().toLowerCase()); sessionStorage.setItem("cey-password-reset-return", "switch"); window.location.href = "/login?reset=1&return=switch"; }}
+              className="min-h-11 w-full text-center text-[15px] font-medium text-[var(--accent-purple)] hover:underline">Mot de passe oublié ?</button>
+          )}
+        </form>
+      </Dialog>
     </>
   );
 }

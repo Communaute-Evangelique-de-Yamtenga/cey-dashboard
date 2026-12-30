@@ -2,17 +2,10 @@
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { useRouter } from "next/navigation";
+import { Icon } from "@/components/ui/Icon";
+import { ACCENTS, type AccentColor } from "@/lib/accent";
 
-type AccentColor = "purple" | "blue" | "green" | "orange" | "pink";
 type Lang = "fr" | "en";
-
-const ACCENT_OPTIONS: { value: AccentColor; label: string; colorClass: string }[] = [
-  { value: "purple", label: "Violet", colorClass: "bg-[#7c3aed]" },
-  { value: "blue", label: "Bleu", colorClass: "bg-[#3b82f6]" },
-  { value: "green", label: "Vert", colorClass: "bg-[#22c55e]" },
-  { value: "orange", label: "Orange", colorClass: "bg-[#f97316]" },
-  { value: "pink", label: "Rose", colorClass: "bg-[#ec4899]" },
-];
 
 const LANG_OPTIONS: { value: Lang; label: string }[] = [
   { value: "fr", label: "Français" },
@@ -175,7 +168,7 @@ export default function ParametresPage() {
       {/* ── PROFIL ── */}
       <section className="settings-section">
         <div className="settings-section-header">
-          <img src="/icones/utilisateur.png" alt="" className="w-6 h-6 object-contain" />
+          <Icon name="user" size={22} className="text-[var(--accent-purple)]" />
           <h2>Profil</h2>
         </div>
         <div className="settings-section-body">
@@ -205,7 +198,7 @@ export default function ParametresPage() {
       {/* ── SÉCURITÉ ── */}
       <section className="settings-section">
         <div className="settings-section-header">
-          <img src="/icones/parametre.png" alt="" className="w-6 h-6 object-contain" />
+          <Icon name="shield" size={22} className="text-[var(--accent-purple)]" />
           <h2>Sécurité</h2>
         </div>
         <div className="settings-section-body">
@@ -237,7 +230,7 @@ export default function ParametresPage() {
             />
           </div>
           {passwordError && (
-            <p className="text-sm text-[#f87171]" role="alert">
+            <p className="text-sm text-[var(--danger)]" role="alert">
               {passwordError}
             </p>
           )}
@@ -253,7 +246,7 @@ export default function ParametresPage() {
       {/* ── APPARENCE ── */}
       <section className="settings-section">
         <div className="settings-section-header">
-          <img src="/icones/apparence.png" alt="" className="w-6 h-6 object-contain" />
+          <Icon name="image" size={22} className="text-[var(--accent-purple)]" />
           <h2>Apparence</h2>
         </div>
         <div className="settings-section-body">
@@ -263,25 +256,26 @@ export default function ParametresPage() {
               <button
                 className="settings-theme-btn active cursor-default pointer-events-none"
               >
-                <span>🌙</span> Sombre
+                Clair
               </button>
             </div>
-            <span className="settings-hint">Le thème sombre est défini par défaut pour cette interface.</span>
+            <span className="settings-hint">Le thème clair, aux couleurs de l&apos;église, est défini pour cette interface.</span>
           </div>
           <div className="settings-field">
             <label>Couleur d&apos;accent</label>
             <div className="flex gap-3 mt-2">
-              {ACCENT_OPTIONS.map((opt) => (
+              {ACCENTS.map((opt) => (
                 <button
                   key={opt.value}
                   onClick={() => setAccentColor(opt.value)}
                   className={`settings-color-btn ${accentColor === opt.value ? "active" : ""}`}
                   title={opt.label}
+                  aria-label={opt.label}
+                  aria-pressed={accentColor === opt.value}
                 >
                   <span
-                    className={`w-6 h-6 rounded-full inline-block border-2 ${opt.colorClass} ${
-                      accentColor === opt.value ? "border-white" : "border-transparent"
-                    }`}
+                    className="inline-block h-6 w-6 rounded-full"
+                    style={{ backgroundColor: opt.color }}
                   />
                 </button>
               ))}
@@ -299,14 +293,14 @@ export default function ParametresPage() {
       {/* ── NOTIFICATIONS ── */}
       <section className="settings-section">
         <div className="settings-section-header">
-          <img src="/icones/notification.png" alt="" className="w-6 h-6 object-contain" />
+          <Icon name="bell" size={22} className="text-[var(--accent-purple)]" />
           <h2>Notifications</h2>
         </div>
         <div className="settings-section-body">
           <div className="settings-toggle-row">
             <div>
               <p className="text-sm font-medium text-[var(--text-primary)]">Nouveaux messages</p>
-              <p className="text-xs text-[var(--text-muted)]">Recevoir une notification lorsqu&apos;un nouveau message arrive.</p>
+              <p className="text-sm text-[var(--text-muted)]">Recevoir une notification lorsqu&apos;un nouveau message arrive.</p>
             </div>
             <button
               onClick={() => setNotifNewMessage(!notifNewMessage)}
@@ -327,7 +321,7 @@ export default function ParametresPage() {
       {/* ── LANGUE ── */}
       <section className="settings-section">
         <div className="settings-section-header">
-          <img src="/icones/langue.png" alt="" className="w-6 h-6 object-contain" />
+          <Icon name="globe" size={22} className="text-[var(--accent-purple)]" />
           <h2>Langue</h2>
         </div>
         <div className="settings-section-body">

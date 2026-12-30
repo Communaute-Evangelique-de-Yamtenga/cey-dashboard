@@ -1,173 +1,108 @@
 "use client";
-import { useEffect, useState } from "react";
-import { adminFetch } from "@/lib/api";
+import { useState } from "react";
+import { Button } from "@/components/ui/Button";
+import { ConfirmDialog } from "@/components/ui/Dialog";
+import { Icon } from "@/components/ui/Icon";
+import { Card, EmptyState, ListCard, PageHeader, Tag } from "@/components/ui/Page";
+import { useToast } from "@/components/ui/Toast";
 import { useAccess } from "@/lib/access";
+import { sendAdmin, useCollection } from "@/lib/use-collection";
 
-interface Message {
-  id: string;
-  nom: string;
-  contact: string;
-  message: string;
-  lu: boolean;
-  created_at: string;
-}
+interface Message { id: string; nom: string; contact: string; message: string; lu: boolean; created_at: string; }
+
+const isEmail = (value: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+const isPhone = (value: string) => /^[\d\s+\-().]{6,}$/.test(value);
+/** Envoyé par le formulaire de la page « Bâtissons le nouveau temple ». */
+const isDonation = (value: string) => value.startsWith("Soutien au nouveau temple");
+const longDate = (value: string) => new Date(value).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" });
 
 export default function MessagesPage() {
   const { canWrite, canDeleteContent } = useAccess();
-  const [messages, setMessages] = useState<Message[]>([]);
-  const [selected, setSelected] = useState<Message | null>(null);
+  const toast = useToast();
+  const { items, loadError, busy, reload, remove } = useCollection<Message>("messages-contact");
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState<Message | null>(null);
 
-  async function load() {
-    try {
-      const res = await adminFetch("/api/admin/messages-contact");
-      const data = await res.json();
-      setMessages(Array.isArray(data) ? data : []);
-    } catch {
-      setMessages([]);
-    }
-  }
+  const selected = items?.find((m) => m.id === selectedId) ?? null;
+  const unread = items?.filter((m) => !m.lu).length ?? 0;
 
-  useEffect(() => {
-    load();
-  }, []);
-
-  async function handleMarkLu(id: string, lu: boolean) {
-    await adminFetch("/api/admin/messages-contact", {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id, lu }),
-    });
-    await load();
-    if (selected?.id === id) setSelected((s) => (s ? { ...s, lu } : null));
+  async function markRead(message: Message, lu: boolean) {
+    const error = await sendAdmin("messages-contact", "PUT", { id: message.id, lu });
+    if (error) return toast(error, "error");
+    await reload();
+    // Met à jour le compteur du menu et de la cloche.
     window.dispatchEvent(new CustomEvent("message-read", { detail: { lu } }));
   }
 
-  async function handleDelete(id: string) {
-    await adminFetch("/api/admin/messages-contact", {
-      method: "DELETE",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id }),
-    });
-    setSelected(null);
-    await load();
+  async function copyNumber(number: string) {
+    try {
+      await navigator.clipboard.writeText(number);
+      toast("Numéro copié");
+    } catch {
+      toast("La copie n'a pas marché. Recopiez le numéro à la main.", "error");
+    }
   }
-
-  const nonLus = messages.filter((m) => !m.lu).length;
 
   return (
     <div className="animate-fade-in">
-      <div className="flex items-center gap-3 mb-6">
-        <h1 className="page-title !mb-0">Messages de contact</h1>
-        {nonLus > 0 && (
-          <span className="bg-[#f87171] text-white text-xs font-bold px-2 py-0.5 rounded-full shadow-[0_0_10px_rgba(248,113,113,0.3)]">
-            {nonLus} non lu{nonLus > 1 ? "s" : ""}
-          </span>
-        )}
-      </div>
+      <PageHeader title="Messages" description={unread > 0 ? `${unread} message${unread > 1 ? "s" : ""} non lu${unread > 1 ? "s" : ""}.` : "Les messages et promesses de don envoyés depuis le site."} />
 
-      <div className="grid grid-cols-1 lg:grid-cols-[1fr_1.5fr] gap-4">
-        {/* Liste */}
-        <div className="content-card !p-0 divide-y divide-[var(--border-subtle)] overflow-hidden">
-          {messages.length === 0 && <p className="text-sm text-[var(--text-muted)] p-5">Aucun message.</p>}
-          {messages.map((m) => (
-            <div
-              key={m.id}
-              onClick={() => {
-                setSelected(m);
-                if (canWrite && !m.lu) handleMarkLu(m.id, true);
-              }}
-              className={`p-4 cursor-pointer hover:bg-[var(--bg-surface-hover)] transition-colors ${
-                selected?.id === m.id ? "bg-[var(--bg-surface-hover)] border-l-2 border-l-[var(--accent-purple)]" : "border-l-2 border-l-transparent"
-              }`}
-            >
-              <div className="flex items-center justify-between">
-                <p className={`text-sm ${m.lu ? "text-[var(--text-secondary)]" : "font-bold text-[var(--text-primary)]"}`}>{m.nom}</p>
-                {!m.lu && <span className="w-2 h-2 rounded-full bg-[var(--accent-purple)] shrink-0" />}
-              </div>
-              <p className="text-xs text-[var(--text-secondary)] mt-0.5">{m.contact}</p>
-              <p className="text-xs text-[var(--text-muted)] mt-1 truncate">{m.message}</p>
-              <p className="text-xs text-[var(--text-muted)] opacity-50 mt-1">
-                {new Date(m.created_at).toLocaleDateString("fr-FR", {
-                  day: "numeric",
-                  month: "short",
-                  year: "numeric",
-                  hour: "2-digit",
-                  minute: "2-digit",
-                })}
-              </p>
-            </div>
-          ))}
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)]">
+        <div className={selected ? "max-lg:hidden" : ""}>
+          <ListCard items={items} error={loadError} onRetry={() => void reload()} empty={<EmptyState icon="mail" title="Aucun message">Les messages envoyés depuis le site arriveront ici.</EmptyState>}>
+            {(list) => list.map((m) => (
+              <li key={m.id}>
+                <button
+                  type="button"
+                  aria-current={m.id === selectedId || undefined}
+                  onClick={() => { setSelectedId(m.id); if (canWrite && !m.lu) void markRead(m, true); }}
+                  className={`block w-full px-6 py-4 text-left transition-colors ${m.id === selectedId ? "bg-[var(--bg-surface-hover)]" : "hover:bg-[var(--bg-body)]"}`}
+                >
+                  <span className="flex items-center gap-3">
+                    {!m.lu ? <span className="size-2.5 flex-none rounded-full bg-[var(--brand)]"><span className="sr-only">Non lu</span></span> : null}
+                    <span className={`min-w-0 flex-1 truncate text-base ${m.lu ? "font-medium text-[var(--text-secondary)]" : "font-semibold"}`}>{m.nom}</span>
+                    <span className="flex-none text-sm text-[var(--text-muted)]">{new Date(m.created_at).toLocaleDateString("fr-FR", { day: "numeric", month: "short" })}</span>
+                  </span>
+                  <span className="mt-1 line-clamp-1 text-[15px] text-[var(--text-secondary)]">{m.message}</span>
+                  {isDonation(m.message) ? <span className="mt-2 block"><Tag tone="brand">Soutien au temple</Tag></span> : null}
+                </button>
+              </li>
+            ))}
+          </ListCard>
         </div>
 
-        {/* Détail */}
         {selected ? (
-          <div className="content-card">
-            <div className="flex items-start justify-between mb-4">
-              <div>
-                <h2 className="font-semibold text-[var(--text-primary)]">{selected.nom}</h2>
-                <p className="text-sm text-[var(--text-secondary)]">{selected.contact}</p>
-                <p className="text-xs text-[var(--text-muted)] mt-0.5">
-                  {new Date(selected.created_at).toLocaleDateString("fr-FR", {
-                    day: "numeric",
-                    month: "long",
-                    year: "numeric",
-                    hour: "2-digit",
-                    minute: "2-digit",
-                  })}
-                </p>
-              </div>
-              <div className="flex gap-2">
-                {canWrite && (
-                <button
-                  onClick={() => handleMarkLu(selected.id, !selected.lu)}
-                  className="text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors"
-                >
-                  {selected.lu ? "Marquer non lu" : "Marquer lu"}
-                </button>
-                )}
-                {canDeleteContent && (
-                <button
-                  onClick={() => handleDelete(selected.id)}
-                  className="text-xs text-[#f87171] hover:text-[#fca5a5] transition-colors"
-                >
-                  Supprimer
-                </button>
-                )}
-              </div>
+          <Card className="p-6 sm:p-8 lg:sticky lg:top-28">
+            <Button variant="ghost" size="sm" icon="back" className="-ml-2.5 mb-4 lg:hidden" onClick={() => setSelectedId(null)}>Tous les messages</Button>
+            <h2 className="break-words font-display text-[28px] font-semibold leading-tight">{selected.nom}</h2>
+            <p className="mt-1 break-words text-base text-[var(--accent-purple)]">{selected.contact}</p>
+            <p className="mt-1 text-sm text-[var(--text-muted)]">{longDate(selected.created_at)}</p>
+            <p className="mt-6 whitespace-pre-wrap break-words border-t border-[var(--border-subtle)] pt-6 text-base leading-relaxed">{selected.message}</p>
+            <div className="mt-8 flex flex-wrap items-center gap-3">
+              {isEmail(selected.contact) ? <Button icon="mail" onClick={() => { window.location.href = `mailto:${selected.contact}`; }}>Répondre par e-mail</Button> : null}
+              {isPhone(selected.contact) ? (
+                <>
+                  <Button icon="phone" onClick={() => { window.location.href = `tel:${selected.contact.replace(/[^\d+]/g, "")}`; }}>Appeler</Button>
+                  <Button variant="secondary" onClick={() => void copyNumber(selected.contact)}>Copier le numéro</Button>
+                </>
+              ) : null}
             </div>
-            <div className="bg-[var(--bg-input)] rounded-lg p-4 border border-[var(--border-subtle)]">
-              <p className="text-sm text-[var(--text-primary)] whitespace-pre-wrap leading-relaxed">{selected.message}</p>
+            <div className="-ml-2.5 mt-3 flex flex-wrap sm:-ml-3.5">
+              {canWrite ? <Button variant="ghost" size="sm" onClick={() => void markRead(selected, !selected.lu)}>{selected.lu ? "Marquer non lu" : "Marquer lu"}</Button> : null}
+              {canDeleteContent ? <Button variant="dangerGhost" size="sm" icon="trash" onClick={() => setDeleting(selected)}>Supprimer</Button> : null}
             </div>
-            <div className="mt-4 flex gap-2">
-              {/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(selected.contact) && (
-                <button
-                  onClick={() => {
-                    window.location.href = `mailto:${selected.contact}`;
-                  }}
-                  className="bg-[var(--accent-purple)] text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-[var(--accent-hover)] transition-colors"
-                >
-                  Répondre par email
-                </button>
-              )}
-              {/^[\d\s+\-().]{6,}$/.test(selected.contact) && (
-                <button
-                  onClick={() => {
-                    navigator.clipboard.writeText(selected.contact);
-                    alert(`Numéro copié : ${selected.contact}`);
-                  }}
-                  className="bg-[var(--accent-green)] text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-[#16a34a] transition-colors"
-                >
-                  Copier le numéro
-                </button>
-              )}
-            </div>
-          </div>
-        ) : (
-          <div className="content-card flex items-center justify-center text-sm text-[var(--text-muted)] min-h-[300px]">
-            Sélectionnez un message pour le lire
-          </div>
-        )}
+          </Card>
+        ) : items && items.length > 0 ? (
+          <Card className="hidden min-h-[320px] flex-col items-center justify-center text-[var(--text-secondary)] lg:flex">
+            <Icon name="mail" size={34} className="text-[var(--brand)]" />
+            <p className="mt-4 text-base">Choisissez un message pour le lire.</p>
+          </Card>
+        ) : null}
       </div>
+
+      <ConfirmDialog open={deleting !== null} title="Supprimer ce message ?" busy={busy} onClose={() => setDeleting(null)} onConfirm={async () => { if (deleting) await remove({ id: deleting.id }, "Message supprimé"); setDeleting(null); }}>
+        <p>Le message de {deleting?.nom} et ses coordonnées seront perdus définitivement.</p>
+      </ConfirmDialog>
     </div>
   );
 }
